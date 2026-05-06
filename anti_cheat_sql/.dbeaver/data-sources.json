@@ -1,0 +1,44 @@
+{
+	"folders": {},
+	"connections": {
+		"mysql8-19dca59d2f9-5b2f33469896ae10": {
+			"provider": "mysql",
+			"driver": "mysql8",
+			"name": "online_exam_platform",
+			"save-password": true,
+			"show-system-objects": true,
+			"configuration": {
+				"host": "localhost",
+				"port": "3306",
+				"database": "online_exam_platform",
+				"url": "jdbc:mysql://localhost:3306/online_exam_platform",
+				"configurationType": "MANUAL",
+				"type": "dev",
+				"closeIdleConnection": true,
+				"provider-properties": {
+					"@dbeaver-show-all-dbs@": "true"
+				},
+				"auth-model": "native"
+			},
+			"extensions": {
+				"dashboards": "\u003cdashboardList\u003e\u003cdashboards id\u003d\"default\" name\u003d\"Default\"\u003e\u003cview/\u003e\u003cdashboard id\u003d\"database:mysql.traffic\" viewType\u003d\"timeseries\" index\u003d\"0\" widthRatio\u003d\"1.5\" updatePeriod\u003d\"1000\" maxItems\u003d\"300\" maxAge\u003d\"1800000\" legendVisible\u003d\"true\" gridVisible\u003d\"false\" domainTicksVisible\u003d\"true\" rangeTicksVisible\u003d\"true\" description\u003d\"Server outbound traffic\"/\u003e\u003cdashboard id\u003d\"database:mysql.innodb.data\" viewType\u003d\"timeseries\" index\u003d\"1\" widthRatio\u003d\"1.5\" updatePeriod\u003d\"1000\" maxItems\u003d\"300\" maxAge\u003d\"1800000\" legendVisible\u003d\"true\" gridVisible\u003d\"false\" domainTicksVisible\u003d\"true\" rangeTicksVisible\u003d\"true\" description\u003d\"InnoDB data stats\"/\u003e\u003cdashboard id\u003d\"database:mysql.com.queries\" viewType\u003d\"timeseries\" index\u003d\"2\" widthRatio\u003d\"1.5\" updatePeriod\u003d\"1000\" maxItems\u003d\"300\" maxAge\u003d\"1800000\" legendVisible\u003d\"true\" gridVisible\u003d\"false\" domainTicksVisible\u003d\"true\" rangeTicksVisible\u003d\"true\" description\u003d\"Queries stats\"/\u003e\u003c/dashboards\u003e\u003c/dashboardList\u003e"
+			}
+		}
+	},
+	"connection-types": {
+		"dev": {
+			"name": "Development",
+			"color": "255,255,255",
+			"description": "Regular development database",
+			"auto-commit": true,
+			"confirm-execute": false,
+			"confirm-data-change": false,
+			"smart-commit": false,
+			"smart-commit-recover": true,
+			"auto-close-transactions": true,
+			"close-transactions-period": 1800,
+			"auto-close-connections": true,
+			"close-connections-period": 14400
+		}
+	}
+}

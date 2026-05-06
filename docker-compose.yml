@@ -1,0 +1,133 @@
+services:
+  mysql:
+    image: mysql:8.0
+    command:
+      - --default-time-zone=+07:00
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+    ports:
+      - "${MYSQL_PORT}:3306"
+    volumes:
+      - mysql_test_data:/var/lib/mysql
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "mysqladmin",
+          "ping",
+          "-h",
+          "localhost",
+          "-uroot",
+          "-p${MYSQL_ROOT_PASSWORD}"
+        ]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "${REDIS_PORT}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./last_project_backend/exam-test
+      dockerfile: Dockerfile
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "${BACKEND_PORT}:8080"
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      JAVA_TOOL_OPTIONS: -Duser.timezone=Asia/Ho_Chi_Minh
+
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USERNAME: root
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION: ${JWT_EXPIRATION}
+
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET}
+
+    volumes:
+      - ./last_project_backend/exam-test/application-compose.yaml:/config/application-compose.yaml:ro
+
+    command:
+      [
+        "java",
+        "-jar",
+        "app.jar",
+        "--spring.config.additional-location=/config/application-compose.yaml"
+      ]
+
+  seed-db:
+    image: mysql:8.0
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      - ./last_project_backend/exam-test/SEED_RESET.sql:/seed/SEED_RESET.sql:ro
+    command:
+      [
+        "sh",
+        "-c",
+        "mysql -hmysql -uroot -p${MYSQL_ROOT_PASSWORD} ${MYSQL_DATABASE} < /seed/SEED_RESET.sql && echo 'Seed reset done.'"
+      ]
+    restart: "no"
+
+  anti-cheat:
+    build:
+      context: ./project_anti_cheat
+      dockerfile: Dockerfile
+    depends_on:
+      backend:
+        condition: service_started
+    environment:
+      ANTICHEAT_BEARER_TOKEN: ${ANTICHEAT_BEARER_TOKEN}
+      BACKEND_API_URL: ${BACKEND_API_URL}
+      PYTHONUNBUFFERED: "1"
+    ports:
+      - "${ANTI_CHEAT_PORT}:8081"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8081/health').read()"
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  frontend:
+    build:
+      context: ./last_project_frontend
+      dockerfile: Dockerfile.test
+    depends_on:
+      backend:
+        condition: service_started
+    ports:
+      - "${FRONTEND_PORT}:4200"
+
+volumes:
+  mysql_test_data:
