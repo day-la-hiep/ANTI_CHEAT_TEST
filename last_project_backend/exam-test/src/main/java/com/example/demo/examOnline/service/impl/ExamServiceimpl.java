@@ -591,15 +591,20 @@ public class ExamServiceimpl implements ExamService {
                 int total = s.getQuestions().size();
                 int correct = 0; // Force 0 correct answers
 
+                var existingAnswerByQuestionId = studentAnswerRepository
+                                .findByStudentIdAndExamId(request.getStudentId(), request.getExamId())
+                                .stream()
+                                .filter(sa -> sa.getQuestion() != null && sa.getQuestion().getQuestionId() != null)
+                                .collect(java.util.stream.Collectors.toMap(
+                                                sa -> sa.getQuestion().getQuestionId(),
+                                                StudentAnswer::getStudentAnswerId,
+                                                (first, second) -> first));
+
                 var details = new java.util.ArrayList<GradeExamResponse.ResultDetail>();
 
                 // Create empty answers - all incorrect
                 for (var q : s.getQuestions()) {
-                        Integer studentAnswerId = studentAnswerRepository
-                                        .findByStudentIdAndExamId(request.getStudentId(), request.getExamId())
-                                        .stream().map(StudentAnswer::getStudentAnswerId)
-                                        .findFirst()
-                                        .orElse(null);
+                        Integer studentAnswerId = existingAnswerByQuestionId.get(q.getQuestionId());
                         details.add(GradeExamResponse.ResultDetail.builder()
                                         .studentAnswerId(studentAnswerId)
                                         .questionId(q.getQuestionId())
