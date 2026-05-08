@@ -26,6 +26,7 @@ public class GradeExamResponse {
     @AllArgsConstructor
     @Builder
     public static class ResultDetail {
+        private Integer studentAnswerId;
         private Integer questionId;
         private Integer chosenAnswerId;
         private boolean correct;

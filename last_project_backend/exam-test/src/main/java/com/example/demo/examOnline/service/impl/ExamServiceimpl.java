@@ -470,6 +470,12 @@ public class ExamServiceimpl implements ExamService {
 
                 for (var q : s.getQuestions()) {
                         Integer chosen = answerMap.get(q.getQuestionId());
+                        Integer studentAnswerId = studentAnswerRepository
+                                        .findByStudentIdAndExamId(request.getStudentId(), request.getExamId())
+                                        .stream().map(StudentAnswer::getStudentAnswerId)
+                                        .findFirst()
+                                        .orElse(null);
+                                        
                         boolean isCorrect = false;
                         if (chosen != null) {
 
@@ -479,6 +485,7 @@ public class ExamServiceimpl implements ExamService {
                         if (isCorrect)
                                 correct++;
                         details.add(GradeExamResponse.ResultDetail.builder()
+                                        .studentAnswerId(studentAnswerId)
                                         .questionId(q.getQuestionId())
                                         .chosenAnswerId(chosen)
                                         .correct(isCorrect)
@@ -559,6 +566,7 @@ public class ExamServiceimpl implements ExamService {
                                         }
 
                                         StudentAnswer studentAnswer = StudentAnswer.builder()
+                                                        .studentAnswerId(detail.getStudentAnswerId())
                                                         .studentExam(saved)
                                                         .question(question)
                                                         .chosenAnswer(chosenAnswer)
@@ -587,7 +595,13 @@ public class ExamServiceimpl implements ExamService {
 
                 // Create empty answers - all incorrect
                 for (var q : s.getQuestions()) {
+                        Integer studentAnswerId = studentAnswerRepository
+                                        .findByStudentIdAndExamId(request.getStudentId(), request.getExamId())
+                                        .stream().map(StudentAnswer::getStudentAnswerId)
+                                        .findFirst()
+                                        .orElse(null);
                         details.add(GradeExamResponse.ResultDetail.builder()
+                                        .studentAnswerId(studentAnswerId)
                                         .questionId(q.getQuestionId())
                                         .chosenAnswerId(null)
                                         .correct(false)

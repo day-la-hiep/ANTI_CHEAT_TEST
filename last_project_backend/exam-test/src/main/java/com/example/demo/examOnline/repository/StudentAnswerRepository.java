@@ -1,5 +1,6 @@
 package com.example.demo.examOnline.repository;
 
+import com.example.demo.examOnline.domain.Classes;
 import com.example.demo.examOnline.domain.StudentAnswer;
 import com.example.demo.examOnline.domain.StudentExam;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -8,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface StudentAnswerRepository extends JpaRepository<StudentAnswer, Integer> {
