@@ -45,6 +45,7 @@ public interface ExamRepository extends JpaRepository<Exam, Integer> {
         ))
         AND e.startTime < :checkTime 
         AND (e.endTime IS NULL OR e.endTime > :checkTime)
+        ORDER BY e.startTime DESC
       """)
   Page<ExamResponse> getListExams(
       @Param("classId") Integer classId,

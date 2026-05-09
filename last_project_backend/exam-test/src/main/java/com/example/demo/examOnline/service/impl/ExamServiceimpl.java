@@ -1,7 +1,6 @@
 package com.example.demo.examOnline.service.impl;
 
 import java.time.Duration;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -60,6 +59,7 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @RequiredArgsConstructor
 @Slf4j
+@SuppressWarnings("null")
 public class ExamServiceimpl implements ExamService {
         private final ExamRepository examRepository;
         private final ClassRepository classRepository;
@@ -380,7 +380,10 @@ public class ExamServiceimpl implements ExamService {
                                 .orElseThrow(() -> new RuntimeException("Exam not found: " + examId));
 
                 List<Integer> questionIds = examQuestionRepository.getExamQuestion(examId);
-                List<QuestionsBank> questions = questionRepository.findAllById(questionIds);
+                List<QuestionsBank> questions = questionIds.stream()
+                                .map(id -> questionRepository.findById(id).orElse(null))
+                                .filter(q -> q != null)
+                                .collect(java.util.stream.Collectors.toList());
 
                 ExamSnapshot snapshot = ExamSnapshot.builder()
                                 .examId(exam.getExamId())
@@ -417,12 +420,9 @@ public class ExamServiceimpl implements ExamService {
         @Override
         public ExamPaperResponse getExamPaper(Integer examId, Integer studentId) {
                 ExamSnapshot s = getOrBuildExamSnapshot(examId);
-                
-                // Create a new Random instance for each request to ensure different ordering each time
-                Random random = new Random();
                 List<QuestionSnapshot> questions = new ArrayList<>(s.getQuestions());
                 
-                // Shuffle questions if enabled (random order each time)
+                // Shuffle questions if enabled
                 if (Boolean.TRUE.equals(s.getShuffleQuestions())) {
                         Collections.shuffle(questions, random);
                 }
@@ -431,10 +431,9 @@ public class ExamServiceimpl implements ExamService {
                 List<QuestionPaperResponse> questionResponses = questions.stream().map(q -> {
                         List<AnswerSnapshot> answers = new ArrayList<>(q.getAnswers());
                         
-                        // Shuffle answers if enabled (random order each time)
+                        // Shuffle answers if enabled
                         if (Boolean.TRUE.equals(s.getShuffleAnswers())) {
-                                Random answerRandom = new Random();
-                                Collections.shuffle(answers, answerRandom);
+                                Collections.shuffle(answers, random);
                         }
                         
                         return QuestionPaperResponse.builder()

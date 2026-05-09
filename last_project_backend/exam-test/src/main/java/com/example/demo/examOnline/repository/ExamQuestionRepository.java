@@ -13,7 +13,7 @@ import com.example.demo.examOnline.domain.ExamQuestionId;
 
 public interface ExamQuestionRepository extends JpaRepository<ExamQuestion, ExamQuestionId> {
 
-    @Query("SELECT q.id.questionId FROM ExamQuestion q WHERE q.exam.examId = :examId")
+    @Query("SELECT q.id.questionId FROM ExamQuestion q WHERE q.exam.examId = :examId ORDER BY q.id.questionId ASC")
     List<Integer> getExamQuestion(@Param("examId") Integer examId);
 
     @Transactional
