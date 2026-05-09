@@ -73,6 +73,11 @@ public class ExamServiceimpl implements ExamService {
         private final NotificationService notificationService;
         @Qualifier("redisTemplateForgotPassword")
         private final RedisTemplate<String, Object> redisTemplateForgotPassword;
+        private Random random = new Random();
+
+        public void setRandom(Random random) {
+                this.random = random;
+        }
 
         @Override
         public void createExam(CreateExamRequest request) {

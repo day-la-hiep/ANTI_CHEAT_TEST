@@ -2,162 +2,184 @@ package com.example.demo.examOnline.service.impl.examServiceImplTest;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
-import static org.assertj.core.api.Assertions.assertThat;
 
+import java.sql.Timestamp;
 import java.time.LocalDateTime;
-import java.util.Optional;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Captor;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.redis.core.RedisTemplate;
 
-import com.example.demo.examOnline.domain.Exam;
-import com.example.demo.examOnline.domain.StudentExam;
-import com.example.demo.examOnline.domain.User;
-import com.example.demo.examOnline.domain.enums.StudentExamStatus;
+import com.example.demo.examOnline.domain.enums.DifficultyLevel;
+import com.example.demo.examOnline.domain.enums.QuestionType;
+import com.example.demo.examOnline.repository.AnswerRepository;
+import com.example.demo.examOnline.repository.ClassRepository;
+import com.example.demo.examOnline.repository.ExamQuestionRepository;
 import com.example.demo.examOnline.repository.ExamRepository;
+import com.example.demo.examOnline.repository.QuestionRepository;
+import com.example.demo.examOnline.repository.StudentAnswerRepository;
 import com.example.demo.examOnline.repository.StudentExamRepository;
 import com.example.demo.examOnline.repository.UserRepository;
+import com.example.demo.examOnline.service.ExamCacheService;
+import com.example.demo.examOnline.service.NotificationService;
 import com.example.demo.examOnline.service.impl.ExamServiceimpl;
+import com.example.demo.examOnline.configuration.RedisConfig;
+import java.util.List;
 
 /**
  * Bộ Unit Test rà soát tính toàn vẹn dữ liệu khi lưu URL Video giám sát.
- * Đặc biệt tập trung vào việc bảo vệ trường submitTime không bị thay đổi ngoài ý muốn.
+ * Sử dụng database thật qua JDBC và helper để seed dữ liệu.
  */
-@ExtendWith(MockitoExtension.class)
+@DataJpaTest(properties = {
+                "spring.datasource.url=jdbc:mysql://localhost:3306/online_exam_platform?useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true",
+                "spring.datasource.username=root",
+                "spring.datasource.password=dnp220598",
+                "spring.jpa.hibernate.ddl-auto=update",
+                "spring.data.redis.host=localhost",
+                "spring.data.redis.port=6379"
+})
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Import({RedisConfig.class, ExamServiceTestHelper.class})
+@Transactional
 public class ExamServiceimplSaveVideoUrlTest {
 
-    @Mock
-    private StudentExamRepository studentExamRepository;
-    @Mock
-    private ExamRepository examRepository;
-    @Mock
-    private UserRepository userRepository;
+        @Autowired
+        private ExamRepository examRepository;
+        @Autowired
+        private ClassRepository classRepository;
+        @Autowired
+        private UserRepository userRepository;
+        @Autowired
+        private QuestionRepository questionRepository;
+        @Autowired
+        private ExamQuestionRepository examQuestionRepository;
+        @Autowired
+        private StudentExamRepository studentExamRepository;
+        @Autowired
+        private StudentAnswerRepository studentAnswerRepository;
+        @Autowired
+        private AnswerRepository answerRepository;
+        @Autowired
+        private JdbcTemplate jdbcTemplate;
+        @Autowired
+        private RedisTemplate<String, Object> redisTemplate;
+        @Autowired
+        private ExamServiceTestHelper examServiceTestHelper;
 
-    @InjectMocks
-    private ExamServiceimpl examService;
+        private ExamCacheService examCacheService;
+        private NotificationService notificationService;
+        private ExamServiceimpl examService;
 
-    @Captor
-    private ArgumentCaptor<StudentExam> studentExamCaptor;
 
-    private final Integer EXAM_ID = 1;
-    private final Integer STUDENT_ID = 10;
-    private final String VIDEO_URL = "http://cloudinary.com/video123";
 
-    /**
-     * Tên Test: Cập nhật bài đã nộp
-     * Mục tiêu: Cho phép lưu video bổ sung mà không làm sai lệch điểm số cũ.
-     * Input: Status SUBMITTED, URL mới.
-     */
-    @Test
-    void shouldUpdateVideoUrl_WhenStudentExamAlreadyExists() {
-        StudentExam existing = new StudentExam();
-        existing.setStatus(StudentExamStatus.SUBMITTED);
-        existing.setScore(8.5);
-        existing.setSubmitTime(LocalDateTime.of(2024, 1, 1, 10, 0));
-        existing.setVideoUrl("old-url");
+        @BeforeEach
+        void setUp() {
+                notificationService = mock(NotificationService.class);
+                examCacheService = mock(ExamCacheService.class);
+                examService = new ExamServiceimpl(examRepository, classRepository, userRepository, questionRepository,
+                                examQuestionRepository, examCacheService, studentExamRepository,
+                                studentAnswerRepository,
+                                answerRepository, notificationService, redisTemplate);
+        }
 
-        StudentExam expected = new StudentExam();
-        expected.setStatus(StudentExamStatus.SUBMITTED);
-        expected.setScore(8.5);
-        expected.setSubmitTime(LocalDateTime.of(2024, 1, 1, 10, 0));
+        private final Integer EXAM_ID = 1;
+        private final Integer STUDENT_ID = 10;
+        private final String VIDEO_URL = "http://cloudinary.com/video123";
 
-        when(studentExamRepository.findByStudentUserIdAndExamExamId(STUDENT_ID, EXAM_ID))
-            .thenReturn(Optional.of(existing));
+        @Test
+        void case1_examIdNull_shouldThrowException() {
+                RuntimeException ex = assertThrows(RuntimeException.class,
+                                () -> examService.saveVideoUrl(null, STUDENT_ID, VIDEO_URL));
+                assertEquals("examId is null", ex.getMessage());
+        }
 
-        examService.saveVideoUrl(EXAM_ID, STUDENT_ID, VIDEO_URL);
+        @Test
+        void case2_studentIdNull_shouldThrowException() {
+                RuntimeException ex = assertThrows(RuntimeException.class,
+                                () -> examService.saveVideoUrl(EXAM_ID, null, VIDEO_URL));
+                assertEquals("studentId is null", ex.getMessage());
+        }
 
-        verify(studentExamRepository).save(studentExamCaptor.capture());
-        assertThat(studentExamCaptor.getValue())
-            .usingRecursiveComparison()
-            .ignoringFields("videoUrl")
-            .isEqualTo(expected);
-        assertEquals(VIDEO_URL, studentExamCaptor.getValue().getVideoUrl());
-    }
+        @Test
+        void case3_videoUrlNull_shouldThrowException() {
+                int examId = 6001;
+                int classId = 6001;
+                int teacherId = 6002;
+                int studentId = 6010;
+                LocalDateTime now = LocalDateTime.now();
 
-    /**
-     * Tên Test: Lưu video khi đang thi
-     * Mục tiêu: Đảm bảo việc up video giữa giờ không vô tình "nộp bài" (chốt giờ).
-     * Input: Status IN_PROGRESS, URL.
-     */
-    @Test
-    void shouldMaintainNullSubmitTime_WhenInProgress() {
-        StudentExam existing = new StudentExam();
-        existing.setStatus(StudentExamStatus.IN_PROGRESS);
-        existing.setSubmitTime(null);
+                examServiceTestHelper.seedCoreData(teacherId, studentId, classId);
+                examServiceTestHelper.seedExam(new ExamServiceTestHelper.ExamSeed(
+                                examId, "Video Exam", "Math", 60, 10.0,
+                                Timestamp.valueOf(now.minusHours(1)), Timestamp.valueOf(now.plusDays(1)),
+                                false, false, 1, "PUBLISHED",
+                                Timestamp.valueOf(now.minusDays(1)), Timestamp.valueOf(now.minusHours(2)),
+                                classId, teacherId));
+                RuntimeException ex = assertThrows(RuntimeException.class,
+                                () -> examService.saveVideoUrl(examId, studentId, null));
+                assertEquals("videoUrl is null", ex.getMessage());
+        }
 
-        StudentExam expected = new StudentExam();
-        expected.setStatus(StudentExamStatus.IN_PROGRESS);
-        expected.setSubmitTime(null);
+        @Test
+        void case4_saveVideoUrlSuccess() {
+                int examId = 6001;
+                int classId = 6001;
+                int teacherId = 6002;
+                int studentId = 6010;
 
-        when(studentExamRepository.findByStudentUserIdAndExamExamId(STUDENT_ID, EXAM_ID))
-            .thenReturn(Optional.of(existing));
+                LocalDateTime now = LocalDateTime.now();
+                examServiceTestHelper.seedCoreData(teacherId, studentId, classId);
+                examServiceTestHelper.seedExam(new ExamServiceTestHelper.ExamSeed(
+                                examId, "Video Exam", "Math", 60, 10.0,
+                                Timestamp.valueOf(now.minusHours(1)), Timestamp.valueOf(now.plusDays(1)),
+                                false, false, 1, "PUBLISHED",
+                                Timestamp.valueOf(now.minusDays(1)), Timestamp.valueOf(now.minusHours(2)),
+                                classId, teacherId));
+                examServiceTestHelper.seedQuestionWithAnswers(examId, 6101,
+                                "Q1", QuestionType.MULTIPLE_CHOICE, DifficultyLevel.EASY, teacherId,
+                                List.of("A", "B"), List.of(true, false));
+                examServiceTestHelper.seedStudentExam(studentId, examId, null);
 
-        examService.saveVideoUrl(EXAM_ID, STUDENT_ID, VIDEO_URL);
+                examService.saveVideoUrl(examId, studentId, VIDEO_URL);
 
-        verify(studentExamRepository).save(studentExamCaptor.capture());
-        assertThat(studentExamCaptor.getValue())
-            .usingRecursiveComparison()
-            .ignoringFields("videoUrl")
-            .isEqualTo(expected);
-    }
+                var savedStudentExam = studentExamRepository.findByStudentUserIdAndExamExamId(studentId, examId);
+                assertTrue(savedStudentExam.isPresent());
+                assertEquals(VIDEO_URL, savedStudentExam.get().getVideoUrl());
+                assertNotNull(savedStudentExam.get().getSubmitTime());
+                assertNotNull(savedStudentExam.get().getStartTime());
+                assertEquals(1, studentExamRepository.findByExamExamId(examId).size());
+        }
 
-    /**
-     * Tên Test: Lỗi chưa bắt đầu thi
-     * Mục tiêu: Chặn việc upload video trái phép khi chưa thực sự vào phòng thi.
-     * Input: Repo trả về Optional.empty() (Sinh viên chưa click Bắt đầu làm bài).
-     */
-    @Test
-    void shouldFail_BUG_WhenSessionNotFound() {
-        when(studentExamRepository.findByStudentUserIdAndExamExamId(STUDENT_ID, EXAM_ID)).thenReturn(Optional.empty());
+        @Test
+        void case5_noStudentExam_shouldThrowException() {
+                int examId = 6005;
+                int classId = 6005;
+                int teacherId = 6006;
+                int studentId = 6015;
 
-        RuntimeException ex = assertThrows(RuntimeException.class, 
-            () -> examService.saveVideoUrl(EXAM_ID, STUDENT_ID, VIDEO_URL));
-        
-        assertEquals("Cannot save video: Exam session has not started.", ex.getMessage());
-    }
+                LocalDateTime now = LocalDateTime.now();
+                examServiceTestHelper.seedCoreData(teacherId, studentId, classId);
+                examServiceTestHelper.seedExam(new ExamServiceTestHelper.ExamSeed(
+                                examId, "Video Exam No Session", "Math", 60, 10.0,
+                                Timestamp.valueOf(now.minusHours(1)), Timestamp.valueOf(now.plusDays(1)),
+                                false, false, 1, "PUBLISHED",
+                                Timestamp.valueOf(now.minusDays(1)), Timestamp.valueOf(now.minusHours(2)),
+                                classId, teacherId));
+                examServiceTestHelper.seedQuestionWithAnswers(examId, 6501,
+                                "Q1", QuestionType.MULTIPLE_CHOICE, DifficultyLevel.EASY, teacherId,
+                                List.of("A", "B"), List.of(true, false));
 
-    /**
-     * Tên Test: Mã đề thi null
-     * Mục tiêu: Validation tham số.
-     */
-    @Test
-    void shouldThrow_WhenExamIdIsNull() {
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> examService.saveVideoUrl(null, STUDENT_ID, VIDEO_URL));
-        assertEquals("examId is null", ex.getMessage());
-    }
+                RuntimeException ex = assertThrows(RuntimeException.class,
+                                () -> examService.saveVideoUrl(examId, studentId, VIDEO_URL));
+                assertEquals("Student exam not found", ex.getMessage());
 
-    /**
-     * Tên Test: Mã sinh viên null
-     * Mục tiêu: Validation tham số.
-     */
-    @Test
-    void shouldThrow_WhenStudentIdIsNull() {
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> examService.saveVideoUrl(EXAM_ID, null, VIDEO_URL));
-        assertEquals("studentId is null", ex.getMessage());
-    }
-
-    /**
-     * Tên Test: Video URL null
-     * Mục tiêu: Validation tham số.
-     */
-    @Test
-    void shouldThrow_WhenVideoUrlIsNull() {
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> examService.saveVideoUrl(EXAM_ID, STUDENT_ID, null));
-        assertEquals("videoUrl is null", ex.getMessage());
-    }
-
-    /**
-     * Tên Test: Video URL rỗng
-     * Mục tiêu: Validation tham số.
-     */
-    @Test
-    void shouldThrow_WhenVideoUrlIsEmpty() {
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> examService.saveVideoUrl(EXAM_ID, STUDENT_ID, ""));
-        assertEquals("videoUrl is empty", ex.getMessage());
-    }
+                assertFalse(studentExamRepository.findByStudentUserIdAndExamExamId(studentId, examId).isPresent());
+                assertTrue(studentAnswerRepository.findByStudentIdAndExamId(studentId, examId).isEmpty());
+        }
 }

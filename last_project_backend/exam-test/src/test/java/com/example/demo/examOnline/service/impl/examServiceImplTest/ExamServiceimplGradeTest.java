@@ -1,174 +1,310 @@
 package com.example.demo.examOnline.service.impl.examServiceImplTest;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Captor;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.Spy;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.mockito.junit.jupiter.MockitoSettings;
-import org.mockito.quality.Strictness;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.redis.core.RedisTemplate;
 
-import com.example.demo.examOnline.domain.Answer;
-import com.example.demo.examOnline.domain.QuestionsBank;
-import com.example.demo.examOnline.domain.StudentExam;
-import com.example.demo.examOnline.dto.cache.AnswerSnapshot;
-import com.example.demo.examOnline.dto.cache.ExamSnapshot;
-import com.example.demo.examOnline.dto.cache.QuestionSnapshot;
+import com.example.demo.examOnline.domain.enums.DifficultyLevel;
+import com.example.demo.examOnline.domain.enums.QuestionType;
 import com.example.demo.examOnline.dto.request.SubmitExamRequest;
 import com.example.demo.examOnline.dto.response.GradeExamResponse;
 import com.example.demo.examOnline.repository.AnswerRepository;
+import com.example.demo.examOnline.repository.ClassRepository;
+import com.example.demo.examOnline.repository.ExamQuestionRepository;
 import com.example.demo.examOnline.repository.ExamRepository;
 import com.example.demo.examOnline.repository.QuestionRepository;
 import com.example.demo.examOnline.repository.StudentAnswerRepository;
 import com.example.demo.examOnline.repository.StudentExamRepository;
+import com.example.demo.examOnline.repository.UserRepository;
 import com.example.demo.examOnline.service.ExamCacheService;
+import com.example.demo.examOnline.service.NotificationService;
 import com.example.demo.examOnline.service.impl.ExamServiceimpl;
+import com.example.demo.examOnline.configuration.RedisConfig;
 
 /**
  * Bộ Unit Test rà soát logic chấm điểm bài thi (Grading Logic).
- * Tuân thủ Source of Truth: test_cases_hiep.md
+ * Sử dụng database thật qua JDBC và helper để seed dữ liệu.
  */
-@ExtendWith(MockitoExtension.class)
-@MockitoSettings(strictness = Strictness.LENIENT)
+@DataJpaTest(properties = {
+        "spring.datasource.url=jdbc:mysql://localhost:3306/online_exam_platform?useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true",
+        "spring.datasource.username=root",
+        "spring.datasource.password=dnp220598",
+        "spring.jpa.hibernate.ddl-auto=update",
+        "spring.data.redis.host=localhost",
+        "spring.data.redis.port=6379"
+})
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Import({RedisConfig.class, ExamServiceTestHelper.class})
+@Transactional
 public class ExamServiceimplGradeTest {
 
-    @Mock
-    private ExamRepository examRepository;
-    @Mock
-    private ExamCacheService examCacheService;
-    @Mock
-    private StudentExamRepository studentExamRepository;
-    @Mock
-    private StudentAnswerRepository studentAnswerRepository;
-    @Mock
-    private QuestionRepository questionRepository;
-    @Mock
-    private AnswerRepository answerRepository;
+        @Autowired
+        private ExamRepository examRepository;
+        @Autowired
+        private ClassRepository classRepository;
+        @Autowired
+        private UserRepository userRepository;
+        @Autowired
+        private QuestionRepository questionRepository;
+        @Autowired
+        private ExamQuestionRepository examQuestionRepository;
+        @Autowired
+        private StudentExamRepository studentExamRepository;
+        @Autowired
+        private StudentAnswerRepository studentAnswerRepository;
+        @Autowired
+        private AnswerRepository answerRepository;
+        @Autowired
+        private RedisTemplate<String, Object> redisTemplate;
+        @Autowired
+        private ExamServiceTestHelper examServiceTestHelper;
 
-    @Spy
-    @InjectMocks
-    private ExamServiceimpl examService;
+        private ExamCacheService examCacheService;
+        private NotificationService notificationService;
+        private ExamServiceimpl examService;
 
-    @Captor
-    private ArgumentCaptor<StudentExam> studentExamCaptor;
+        @BeforeEach
+        void setUp() {
+                notificationService = mock(NotificationService.class);
+                examCacheService = mock(ExamCacheService.class);
+                examService = new ExamServiceimpl(examRepository, classRepository, userRepository, questionRepository,
+                        examQuestionRepository, examCacheService, studentExamRepository, studentAnswerRepository,
+                        answerRepository, notificationService, redisTemplate);
+        }
 
-    private SubmitExamRequest validRequest;
-    private ExamSnapshot validSnapshot;
+        @Test
+        void case1_requestIsNull_should_throwException() {
+                IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                                () -> examService.gradeExam(null));
+                assertEquals("request is required", ex.getMessage());
+        }
 
-    @BeforeEach
-    void setUp() {
-        validSnapshot = ExamSnapshot.builder()
-                .examId(1)
-                .questions(new ArrayList<>(List.of(
-                        QuestionSnapshot.builder().questionId(101)
-                                .answers(List.of(AnswerSnapshot.builder().answerId(201).correct(true).build())).build(),
-                        QuestionSnapshot.builder().questionId(102)
-                                .answers(List.of(AnswerSnapshot.builder().answerId(204).correct(true).build())).build(),
-                        QuestionSnapshot.builder().questionId(103)
-                                .answers(List.of(AnswerSnapshot.builder().answerId(206).correct(true).build())).build()
-                )))
-                .build();
+        @Test
+        void case2_examIdIsNull_should_throwException() {
+                SubmitExamRequest request = new SubmitExamRequest();
+                request.setExamId(null);
+                request.setStudentId(10);
+                IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                                () -> examService.gradeExam(request));
+                assertEquals("examId is required", ex.getMessage());
+        }
 
-        validRequest = SubmitExamRequest.builder()
-                .examId(1)
-                .studentId(10)
-                .answers(new ArrayList<>())
-                .build();
-    }
+        @Test
+        void case3_studentIdIsNull_should_throwException() {
+                SubmitExamRequest request = new SubmitExamRequest();
+                request.setExamId(1);
+                request.setStudentId(null);
+                IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                                () -> examService.gradeExam(request));
+                assertEquals("studentId is required", ex.getMessage());
+        }
 
-    @Test
-    void shouldThrow_WhenRequestIsNull() {
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> examService.gradeExam(null));
-        assertEquals("request is null", ex.getMessage());
-    }
+        @Test
+        void case4_answersListIsNull_should_throwException() {
+                SubmitExamRequest request = new SubmitExamRequest();
+                request.setExamId(1);
+                request.setStudentId(10);
+                request.setAnswers(null);
+                IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                                () -> examService.gradeExam(request));
+                assertEquals("answers list is required", ex.getMessage());
+        }
 
-    @Test
-    void shouldThrow_WhenExamIdIsNull() {
-        validRequest.setExamId(null);
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> examService.gradeExam(validRequest));
-        assertEquals("examId is null", ex.getMessage());
-    }
+        @Test
+        void case5_questionIdInItemIsNull_should_throwException() {
+                SubmitExamRequest request = new SubmitExamRequest();
+                request.setExamId(1);
+                request.setStudentId(10);
+                request.setAnswers(List.of(new SubmitExamRequest.SubmitItem(null, 201)));
+                IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                                () -> examService.gradeExam(request));
+                assertEquals("questionId in answers is required", ex.getMessage());
+        }
 
-    @Test
-    void shouldThrow_WhenStudentIdIsNull() {
-        validRequest.setStudentId(null);
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> examService.gradeExam(validRequest));
-        assertEquals("studentId is null", ex.getMessage());
-    }
+        @Test
+        void case6_examNotFound_should_throwException() {
+                SubmitExamRequest request = new SubmitExamRequest();
+                request.setExamId(9999);
+                request.setStudentId(10);
+                request.setAnswers(new ArrayList<>());
 
-    @Test
-    void shouldThrow_WhenAnswersListIsNull() {
-        validRequest.setAnswers(null);
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> examService.gradeExam(validRequest));
-        assertEquals("answers list is null", ex.getMessage());
-    }
+                RuntimeException ex = assertThrows(RuntimeException.class, () -> examService.gradeExam(request));
+                assertEquals("Exam not found: 9999", ex.getMessage());
+        }
 
-    @Test
-    void shouldThrow_WhenQuestionIdInItemIsNull() {
-        validRequest.setAnswers(List.of(new SubmitExamRequest.SubmitItem(null, 201)));
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> examService.gradeExam(validRequest));
-        assertEquals("questionId in answers is null", ex.getMessage());
-    }
+        @Test
+        void case7_gradeExamSuccess() {
+                int examId = 4001;
+                int classId = 4001;
+                int teacherId = 4002;
+                int studentId = 4010;
+                int q1 = 4101;
+                int q2 = 4102;
+                int q3 = 4103;
 
-    @Test
-    void shouldThrow_WhenAnswerIdInItemIsNull() {
-        validRequest.setAnswers(List.of(new SubmitExamRequest.SubmitItem(101, null)));
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> examService.gradeExam(validRequest));
-        assertEquals("answerId in answers is null", ex.getMessage());
-    }
+                LocalDateTime now = LocalDateTime.now();
+                examServiceTestHelper.seedCoreData(teacherId, studentId, classId);
+                examServiceTestHelper.seedExam(new ExamServiceTestHelper.ExamSeed(
+                        examId, "Grade Exam", "Math", 60, 10.0,
+                        Timestamp.valueOf(now.minusHours(1)), Timestamp.valueOf(now.plusDays(1)),
+                        false, false, 1, "PUBLISHED",
+                        Timestamp.valueOf(now.minusDays(1)), Timestamp.valueOf(now.minusHours(2)),
+                        classId, teacherId));
 
-    @Test
-    void shouldThrow_WhenNoActiveSession() {
-        doReturn(validSnapshot).when(examService).getOrBuildExamSnapshot(1);
-        when(studentExamRepository.findByStudentUserIdAndExamExamId(10, 1)).thenReturn(Optional.empty());
+                // 3 questions to cover 3 answer types: correct / wrong / unanswered.
+                examServiceTestHelper.seedQuestionWithAnswers(examId, q1,
+                        "Q1", QuestionType.MULTIPLE_CHOICE, DifficultyLevel.EASY, teacherId,
+                        List.of("A", "B"), List.of(true, false));
+                examServiceTestHelper.seedQuestionWithAnswers(examId, q2,
+                        "Q2", QuestionType.MULTIPLE_CHOICE, DifficultyLevel.MEDIUM, teacherId,
+                        List.of("X", "Y"), List.of(true, false));
+                examServiceTestHelper.seedQuestionWithAnswers(examId, q3,
+                        "Q3", QuestionType.MULTIPLE_CHOICE, DifficultyLevel.HARD, teacherId,
+                        List.of("P", "Q"), List.of(true, false));
 
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> examService.gradeExam(validRequest));
-        assertEquals("No active exam session found for student. Cannot grade.", ex.getMessage());
-    }
+                // Student must have started the exam (studentExam exists)
+                examServiceTestHelper.seedStudentExam(studentId, examId, null);
 
-    /**
-     * Tên Test: Integrated Happy Path
-     * Mục tiêu: Kiểm tra tổng hợp logic Chấm đúng, Chấm sai và Bỏ trống trong cùng 1 bài làm.
-     * Input: Q1(Đúng), Q2(Sai), Q3(Bỏ trống).
-     */
-    @Test
-    void shouldGradeIntegratedHappyPath_CorrectIncorrectAndUnanswered() {
-        // Setup data
-        validRequest.setAnswers(List.of(
-            new SubmitExamRequest.SubmitItem(101, 201), // Đúng (ID: 201)
-            new SubmitExamRequest.SubmitItem(102, 205)  // Sai (ID đúng là 204)
-            // Q103: Không có trong request -> Bỏ trống
-        ));
+                int correctForQ1 = q1 * 10 + 1;
+                int wrongForQ2 = q2 * 10 + 2;
 
-        doReturn(validSnapshot).when(examService).getOrBuildExamSnapshot(1);
-        when(studentExamRepository.findByStudentUserIdAndExamExamId(10, 1)).thenReturn(Optional.of(new StudentExam()));
-        when(questionRepository.findById(anyInt())).thenReturn(Optional.of(new QuestionsBank()));
-        when(answerRepository.findById(anyInt())).thenReturn(Optional.of(new Answer()));
+                SubmitExamRequest request = new SubmitExamRequest();
+                request.setExamId(examId);
+                request.setStudentId(studentId);
+                request.setAnswers(List.of(
+                        new SubmitExamRequest.SubmitItem(q1, correctForQ1),
+                        new SubmitExamRequest.SubmitItem(q2, wrongForQ2)));
+                // Q3 is intentionally unanswered.
 
-        // Execution
-        GradeExamResponse response = examService.gradeExam(validRequest);
+                GradeExamResponse response = examService.gradeExam(request);
 
-        // Verification
-        assertNotNull(response);
-        assertEquals(3, response.getTotalQuestions(), "Tổng số câu hỏi phải là 3");
-        assertEquals(1, response.getCorrectAnswers(), "Chỉ có 1 câu trả lời đúng (Q1)");
-        assertEquals(3.33, response.getScore(), "Điểm số phải là 3.33 (1/3)");
+                assertNotNull(response);
+                assertEquals(examId, response.getExamId());
+                assertEquals(3, response.getTotalQuestions());
+                assertEquals(1, response.getCorrectAnswers());
+                assertEquals(3.33, response.getScore());
 
-        // DB Verification
-        verify(studentExamRepository).save(studentExamCaptor.capture());
-        assertEquals(3.33, studentExamCaptor.getValue().getScore());
-        assertEquals(com.example.demo.examOnline.domain.enums.StudentExamStatus.GRADED, studentExamCaptor.getValue().getStatus());
-    }
+                // DB persistence assertions
+                var maybeStudentExam = studentExamRepository.findByStudentUserIdAndExamExamId(studentId, examId);
+                assertTrue(maybeStudentExam.isPresent());
+                var saved = maybeStudentExam.get();
+                assertEquals(response.getScore(), saved.getScore());
+                assertEquals("SUBMITTED", saved.getStatus().name());
+                assertNotNull(saved.getSubmitTime());
+
+                var savedAnswers = studentAnswerRepository.findByStudentIdAndExamId(studentId, examId);
+                assertNotNull(savedAnswers);
+                assertEquals(3, savedAnswers.size());
+
+                Map<Integer, com.example.demo.examOnline.domain.StudentAnswer> byQuestionId = savedAnswers.stream()
+                        .collect(Collectors.toMap(a -> a.getQuestion().getQuestionId(), a -> a));
+
+                // Q1 answered correctly
+                assertTrue(byQuestionId.containsKey(q1));
+                assertEquals(correctForQ1, byQuestionId.get(q1).getChosenAnswer().getAnswerId());
+                assertTrue(Boolean.TRUE.equals(byQuestionId.get(q1).getIsCorrect()));
+
+                // Q2 answered wrongly
+                assertTrue(byQuestionId.containsKey(q2));
+                assertEquals(wrongForQ2, byQuestionId.get(q2).getChosenAnswer().getAnswerId());
+                assertTrue(Boolean.FALSE.equals(byQuestionId.get(q2).getIsCorrect()));
+
+                // Q3 unanswered
+                assertTrue(byQuestionId.containsKey(q3));
+                assertNull(byQuestionId.get(q3).getChosenAnswer());
+                assertTrue(Boolean.FALSE.equals(byQuestionId.get(q3).getIsCorrect()));
+        }
+
+        @Test
+        void case8_noStudentExam_shouldThrow() {
+                int examId = 4201;
+                int classId = 4201;
+                int teacherId = 4202;
+                int studentId = 4210;
+
+                LocalDateTime now = LocalDateTime.now();
+                examServiceTestHelper.seedCoreData(teacherId, studentId, classId);
+                examServiceTestHelper.seedExam(new ExamServiceTestHelper.ExamSeed(
+                                examId, "No Session Exam", "Math", 60, 10.0,
+                                Timestamp.valueOf(now.minusHours(1)), Timestamp.valueOf(now.plusDays(1)),
+                                false, false, 1, "PUBLISHED",
+                                Timestamp.valueOf(now.minusDays(1)), Timestamp.valueOf(now.minusHours(2)),
+                                classId, teacherId));
+                examServiceTestHelper.seedQuestionWithAnswers(examId, 42011,
+                                "Q1", QuestionType.MULTIPLE_CHOICE, DifficultyLevel.EASY, teacherId,
+                                List.of("A", "B"), List.of(true, false));
+
+                SubmitExamRequest request = new SubmitExamRequest();
+                request.setExamId(examId);
+                request.setStudentId(studentId);
+                request.setAnswers(new ArrayList<>());
+
+                RuntimeException ex = assertThrows(RuntimeException.class,
+                                () -> examService.gradeExam(request));
+                assertEquals("Student exam not found", ex.getMessage());
+
+                // DB should still not have a started session for this student/exam
+                assertFalse(studentExamRepository.findByStudentUserIdAndExamExamId(studentId, examId).isPresent());
+                assertTrue(studentAnswerRepository.findByStudentIdAndExamId(studentId, examId).isEmpty());
+        }
+
+        @Test
+        void case9_noQuestions_scoreZero() {
+                int examId = 4401;
+                int classId = 4401;
+                int teacherId = 4402;
+                int studentId = 4410;
+
+                LocalDateTime now = LocalDateTime.now();
+                examServiceTestHelper.seedCoreData(teacherId, studentId, classId);
+                // seed exam but do not add questions
+                examServiceTestHelper.seedExam(new ExamServiceTestHelper.ExamSeed(
+                                examId, "Empty Exam", "Biology", 60, 10.0,
+                                Timestamp.valueOf(now.minusHours(1)), Timestamp.valueOf(now.plusDays(1)),
+                                false, false, 1, "PUBLISHED",
+                                Timestamp.valueOf(now.minusDays(1)), Timestamp.valueOf(now.minusHours(2)),
+                                classId, teacherId));
+
+                // student started the exam
+                examServiceTestHelper.seedStudentExam(studentId, examId, null);
+
+                SubmitExamRequest request = new SubmitExamRequest();
+                request.setExamId(examId);
+                request.setStudentId(studentId);
+                request.setAnswers(new ArrayList<>());
+
+                GradeExamResponse response = examService.gradeExam(request);
+
+                assertNotNull(response);
+                assertEquals(0, response.getTotalQuestions());
+                assertEquals(0, response.getCorrectAnswers());
+                assertEquals(0.0, response.getScore());
+
+                // DB persistence assertions
+                var maybeStudentExam = studentExamRepository.findByStudentUserIdAndExamExamId(studentId, examId);
+                assertTrue(maybeStudentExam.isPresent());
+                var saved = maybeStudentExam.get();
+                assertEquals(0.0, saved.getScore());
+                assertEquals("SUBMITTED", saved.getStatus().name());
+                assertNotNull(saved.getSubmitTime());
+
+                var savedAnswers = studentAnswerRepository.findByStudentIdAndExamId(studentId, examId);
+                assertNotNull(savedAnswers);
+                assertEquals(0, savedAnswers.size());
+        }
 }

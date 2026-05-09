@@ -1,0 +1,217 @@
+package com.example.demo.examOnline.service.impl.violationLogServiceImlTest;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
+import java.util.Comparator;
+import java.util.List;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.example.demo.examOnline.domain.enums.ViolationType;
+import com.example.demo.examOnline.dto.response.ExamStudentResponse;
+import com.example.demo.examOnline.repository.ExamRepository;
+import com.example.demo.examOnline.repository.StudentClassRepository;
+import com.example.demo.examOnline.repository.StudentExamRepository;
+import com.example.demo.examOnline.repository.UserRepository;
+import com.example.demo.examOnline.repository.ViolationLogRepository;
+import com.example.demo.examOnline.service.impl.ViolationLogServiceImpl;
+import com.example.demo.examOnline.service.impl.violationLogServiceImlTest.ViolationLogTestHelper.ClassSeed;
+import com.example.demo.examOnline.service.impl.violationLogServiceImlTest.ViolationLogTestHelper.ExamSeed;
+import com.example.demo.examOnline.service.impl.violationLogServiceImlTest.ViolationLogTestHelper.UserSeed;
+
+/**
+ * Bộ Unit Test rà soát logic lấy danh sách sinh viên theo bài thi (Get Students By Exam).
+ * Dữ liệu thành công được seed trực tiếp vào MySQL thật qua JDBC/JPA, sau đó
+ * rollback tự động sau mỗi test.
+ */
+
+@DataJpaTest(properties = {
+        "spring.datasource.url=jdbc:mysql://localhost:3306/online_exam_platform?useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true",
+        "spring.datasource.username=root",
+        "spring.datasource.password=dnp220598",
+        "spring.jpa.hibernate.ddl-auto=update"
+})
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Transactional
+@Import(ViolationLogTestHelper.class)
+@SuppressWarnings("null")
+class ViolationLogServiceImplGetStudentsByExamTest {
+
+    @Autowired
+    private ViolationLogRepository violationLogRepository;
+    @Autowired
+    private ExamRepository examRepository;
+    @Autowired
+    private UserRepository userRepository;
+    @Autowired
+    private StudentExamRepository studentExamRepository;
+    @Autowired
+    private StudentClassRepository studentClassRepository;
+    
+
+    private ViolationLogServiceImpl violationLogService;
+
+    @Autowired
+    private ViolationLogTestHelper helper;
+
+    @BeforeEach
+    void setUp() {
+        violationLogService = new ViolationLogServiceImpl(
+                violationLogRepository,
+                examRepository,
+                userRepository,
+                studentExamRepository,
+                studentClassRepository);
+    }
+
+    @Test
+    void case1_getStudentsByExam_examIdNull_shouldThrowException() {
+        RuntimeException ex = assertThrows(RuntimeException.class,
+                () -> violationLogService.getStudentsByExam(null));
+        assertEquals("examId is required", ex.getMessage());
+    }
+
+    @Test
+    void case2_getStudentsByExam_examNotFound_shouldThrowException() {
+        RuntimeException ex = assertThrows(RuntimeException.class,
+                () -> violationLogService.getStudentsByExam(999));
+        assertEquals("Exam not found: 999", ex.getMessage());
+    }
+
+        /*
+         * Tên Test: Student trong lớp chưa tham gia bài thi
+         * Mục tiêu: Kiểm tra map danh sách sinh viên theo examId và nhận diện đúng student
+         * chưa có session bài thi.
+         * Input:
+         * Gọi violationLogService.getStudentsByExam(examId=1303).
+         * DB:
+         * Seed 4 student trong cùng class; 3 student đã có student_exam, 1 student chưa tham gia.
+         * Output:
+         * Danh sách trả về đúng 4 phần tử, trong đó student chưa tham gia có hasTakenExam=false,
+         * violationCount=0 và videoUrl=null.
+         */
+    @Test
+    void case3_getStudentsByExam_videoUrlScenarios_shouldMapVideoUrlCorrectly_withDeepAssert() {
+        int teacherId = 1301;
+        int classId = 1302;
+        int examId = 1303;
+        int studentAId = 1310;
+        int studentBId = 1311;
+        int studentCId = 1312;
+                int studentDId = 1313;
+        LocalDateTime now = LocalDateTime.of(2026, 5, 8, 10, 0);
+
+        helper.seedUser(new UserSeed(
+                teacherId, "teacher-1301@test.com", "hash", "Teacher A", "0900001301", null,
+                "T-1301", "TEACHER", true,
+                Timestamp.valueOf(now.minusDays(2)), Timestamp.valueOf(now.minusDays(1))));
+
+        helper.seedUser(new UserSeed(
+                studentAId, "a@test.com", "hash", "Student A", "0910001310", null,
+                "S-1310", "STUDENT", true,
+                Timestamp.valueOf(now.minusDays(2)), Timestamp.valueOf(now.minusDays(1))));
+        helper.seedUser(new UserSeed(
+                studentBId, "b@test.com", "hash", "Student B", "0910001311", null,
+                "S-1311", "STUDENT", true,
+                Timestamp.valueOf(now.minusDays(2)), Timestamp.valueOf(now.minusDays(1))));
+        helper.seedUser(new UserSeed(
+                studentCId, "c@test.com", "hash", "Student C", "0910001312", null,
+                "S-1312", "STUDENT", true,
+                Timestamp.valueOf(now.minusDays(2)), Timestamp.valueOf(now.minusDays(1))));
+        helper.seedUser(new UserSeed(
+                studentDId, "d@test.com", "hash", "Student D", "0910001313", null,
+                "S-1313", "STUDENT", true,
+                Timestamp.valueOf(now.minusDays(2)), Timestamp.valueOf(now.minusDays(1))));
+
+        helper.seedClass(new ClassSeed(
+                classId, "Class A", "CLASS-1302", "Class A", teacherId,
+                true, Timestamp.valueOf(now.minusDays(2)), Timestamp.valueOf(now.minusDays(1))));
+
+        helper.seedStudentClass(studentAId, classId, Timestamp.valueOf(now.minusDays(1)));
+        helper.seedStudentClass(studentBId, classId, Timestamp.valueOf(now.minusDays(1)));
+        helper.seedStudentClass(studentCId, classId, Timestamp.valueOf(now.minusDays(1)));
+        helper.seedStudentClass(studentDId, classId, Timestamp.valueOf(now.minusDays(1)));
+
+        helper.seedExam(new ExamSeed(
+                examId, "Exam 1", "Math", 60, 10.0,
+                Timestamp.valueOf(now.minusHours(1)), Timestamp.valueOf(now.plusDays(1)),
+                false, false, 1, "PUBLISHED",
+                Timestamp.valueOf(now.minusDays(1)), Timestamp.valueOf(now.minusDays(1)), classId, teacherId));
+
+        helper.seedStudentExam(new ViolationLogTestHelper.StudentExamSeed(
+                studentAId, examId, null,
+                Timestamp.valueOf(now.minusMinutes(20)), Timestamp.valueOf(now.plusMinutes(20))));
+        helper.seedStudentExam(new ViolationLogTestHelper.StudentExamSeed(
+                studentBId, examId, "",
+                Timestamp.valueOf(now.minusMinutes(18)), Timestamp.valueOf(now.plusMinutes(22))));
+        helper.seedStudentExam(new ViolationLogTestHelper.StudentExamSeed(
+                studentCId, examId, "https://cdn/video.mp4",
+                Timestamp.valueOf(now.minusMinutes(15)), Timestamp.valueOf(now.plusMinutes(25))));
+        // Student D is in the class but has not taken the exam yet.
+
+        helper.seedViolationLog(new ViolationLogTestHelper.ViolationLogSeed(
+                5301, examId, studentBId, ViolationType.EYE_GAZE, "Violation B", "S-1",
+                Timestamp.valueOf(now.plusMinutes(1))));
+        helper.seedViolationLog(new ViolationLogTestHelper.ViolationLogSeed(
+                5302, examId, studentCId, ViolationType.EYE_GAZE, "Violation C1", "S-1",
+                Timestamp.valueOf(now.plusMinutes(2))));
+        helper.seedViolationLog(new ViolationLogTestHelper.ViolationLogSeed(
+                5303, examId, studentCId, ViolationType.EYE_GAZE, "Violation C2", "S-1",
+                Timestamp.valueOf(now.plusMinutes(3))));
+
+        List<ExamStudentResponse> result = violationLogService.getStudentsByExam(examId)
+                .stream()
+                .sorted(Comparator.comparing(ExamStudentResponse::getStudentId))
+                .toList();
+
+        List<ExamStudentResponse> expected = List.of(
+                ExamStudentResponse.builder()
+                        .studentId(studentAId)
+                        .studentName("Student A")
+                        .studentEmail("a@test.com")
+                        .hasViolations(false)
+                        .violationCount(0L)
+                        .hasTakenExam(true)
+                        .videoUrl(null)
+                        .build(),
+                ExamStudentResponse.builder()
+                        .studentId(studentBId)
+                        .studentName("Student B")
+                        .studentEmail("b@test.com")
+                        .hasViolations(true)
+                        .violationCount(1L)
+                        .hasTakenExam(true)
+                        .videoUrl(null)
+                        .build(),
+                ExamStudentResponse.builder()
+                        .studentId(studentCId)
+                        .studentName("Student C")
+                        .studentEmail("c@test.com")
+                        .hasViolations(true)
+                        .violationCount(2L)
+                        .hasTakenExam(true)
+                        .videoUrl("https://cdn/video.mp4")
+                        .build(),
+                ExamStudentResponse.builder()
+                        .studentId(studentDId)
+                        .studentName("Student D")
+                        .studentEmail("d@test.com")
+                        .hasViolations(false)
+                        .violationCount(0L)
+                        .hasTakenExam(false)
+                        .videoUrl(null)
+                        .build());
+
+        assertThat(result).usingRecursiveComparison().isEqualTo(expected);
+    }
+}

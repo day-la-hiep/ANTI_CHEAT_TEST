@@ -1,0 +1,287 @@
+package com.example.demo.examOnline.service.impl.examServiceImplTest;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.*;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.Spy;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.example.demo.examOnline.domain.Exam;
+import com.example.demo.examOnline.domain.ExamQuestion;
+import com.example.demo.examOnline.domain.ExamQuestionId;
+import com.example.demo.examOnline.domain.QuestionsBank;
+import com.example.demo.examOnline.domain.Answer;
+import com.example.demo.examOnline.domain.StudentAnswer;
+import com.example.demo.examOnline.domain.StudentExamId;
+import com.example.demo.examOnline.domain.StudentExam;
+import com.example.demo.examOnline.domain.enums.StudentExamStatus;
+import com.example.demo.examOnline.dto.response.TestHistoryResponse;
+import com.example.demo.examOnline.repository.StudentExamRepository;
+import com.example.demo.examOnline.repository.StudentAnswerRepository;
+import com.example.demo.examOnline.service.impl.ExamServiceimpl;
+
+/**
+ * Bộ Unit Test rà soát lịch sử thi (getTestHistory).
+ * Quy ước:
+ * - SUBMITTED: correctAnswers = 0 (Không tính).
+ * - GRADED: correctAnswers tính dựa trên so khớp ID (đã xử lý tại service).
+ * Tuân thủ Source of Truth: test_cases_hiep.md
+ */
+@ExtendWith(MockitoExtension.class)
+public class ExamServiceimplGetTestHistoryTest {
+
+    @Mock
+    private StudentExamRepository studentExamRepository;
+
+    @Mock
+    private StudentAnswerRepository studentAnswerRepository;
+
+    @Spy
+    @InjectMocks
+    private ExamServiceimpl examService;
+
+    @Test
+    void case1_studentIdNull_shouldThrowException() {
+        RuntimeException exception = assertThrows(RuntimeException.class,
+                () -> examService.getTestHistory(null));
+        assertEquals("Student ID cannot be null", exception.getMessage());
+    }
+
+    @Test
+    void case2_nullScore_shouldKeepNullScoreAndZeroCorrect() {
+        Exam exam = createMockExam(1, "Math", List.of(createQuestion(401, 4001)));
+        StudentExam se = createMockStudentExam(exam, null, StudentExamStatus.SUBMITTED);
+        when(studentExamRepository.findTestHistoryByStudentId(anyInt(), anyList())).thenReturn(List.of(se));
+
+        List<TestHistoryResponse> history = examService.getTestHistory(10);
+
+        TestHistoryResponse expected = TestHistoryResponse.builder()
+                .examId(1)
+                .examName("Math")
+                .subjectName("Math")
+                .score(null)
+                .totalQuestions(1)
+                .correctAnswers(0)
+                .status("SUBMITTED")
+                .build();
+
+        assertThat(history).hasSize(1);
+        assertThat(history.get(0))
+                .usingRecursiveComparison()
+                .isEqualTo(expected);
+    }
+
+    @Test
+    void case3_emptyHistory_shouldReturnEmptyList() {
+        when(studentExamRepository.findTestHistoryByStudentId(any(), anyList())).thenReturn(List.of());
+        List<TestHistoryResponse> history = examService.getTestHistory(10);
+        assertTrue(history.isEmpty());
+    }
+
+    /**
+     * Tên Test: Lịch sử 1 bài (SUBMITTED)
+     * Mục tiêu: Nếu bài chưa chấm (SUBMITTED), số câu đúng phải bằng 0 dù có điểm
+     * số tạm tính.
+     */
+    @Test
+    void case4_submittedExam_shouldReturnZeroCorrectEvenIfAnswersExist() {
+        Exam exam = createMockExam(1, "Math", List.of(
+                createQuestion(101, 1001),
+                createQuestion(102, 1002)));
+        StudentExam se = createMockStudentExam(exam, 8.5, StudentExamStatus.SUBMITTED);
+        List<StudentAnswer> answers = List.of(
+                createStudentAnswer(se, 101, 1001, true),
+                createStudentAnswer(se, 102, 9999, false));
+
+        when(studentExamRepository.findTestHistoryByStudentId(anyInt(), anyList())).thenReturn(List.of(se));
+        when(studentAnswerRepository.findByStudentExam(se)).thenReturn(answers);
+
+        List<TestHistoryResponse> history = examService.getTestHistory(10);
+
+        TestHistoryResponse expected = TestHistoryResponse.builder()
+                .examId(1)
+                .examName("Math")
+                .subjectName("Math")
+                .score(8.5)
+                .totalQuestions(2)
+                .correctAnswers(0)
+                .status("SUBMITTED")
+                .build();
+
+        assertThat(history).hasSize(1);
+        assertThat(history.get(0))
+                .usingRecursiveComparison()
+                .isEqualTo(expected);
+    }
+
+    /**
+     * Tên Test: Lịch sử nhiều bài
+     * Mục tiêu: Xác nhận việc lấy danh sách nhiều bài thi với các trạng thái khác
+     * nhau.
+     * Input: 1 bài GRADED (10/10) và 1 bài SUBMITTED.
+     */
+    @Test
+    void case5_multiHistory_shouldComputeCorrectByIdMatching() {
+        Exam exam1 = createMockExam(1, "Math", List.of(
+                createQuestion(101, 1001),
+                createQuestion(102, 1002),
+                createQuestion(103, 1003)));
+        StudentExam se1 = createMockStudentExam(exam1, 10.0, StudentExamStatus.GRADED);
+
+        Exam exam2 = createMockExam(2, "English", List.of(
+                createQuestion(201, 2001),
+                createQuestion(202, 2002)));
+        StudentExam se2 = createMockStudentExam(exam2, 5.0, StudentExamStatus.SUBMITTED);
+
+        List<StudentAnswer> se1Answers = List.of(
+                createStudentAnswer(se1, 101, 1001, false),
+                createStudentAnswer(se1, 102, 9999, true),
+                createStudentAnswer(se1, 103, null, false));
+
+        List<StudentAnswer> se2Answers = List.of(
+                createStudentAnswer(se2, 201, 2001, true));
+
+        when(studentExamRepository.findTestHistoryByStudentId(anyInt(), anyList())).thenReturn(List.of(se1, se2));
+        when(studentAnswerRepository.findByStudentExam(se1)).thenReturn(se1Answers);
+        when(studentAnswerRepository.findByStudentExam(se2)).thenReturn(se2Answers);
+
+        List<TestHistoryResponse> history = examService.getTestHistory(10);
+
+        List<TestHistoryResponse> expected = List.of(
+                TestHistoryResponse.builder()
+                        .examId(1)
+                        .examName("Math")
+                        .subjectName("Math")
+                        .score(10.0)
+                        .totalQuestions(3)
+                        .correctAnswers(1)
+                        .status("GRADED")
+                        .build(),
+                TestHistoryResponse.builder()
+                        .examId(2)
+                        .examName("English")
+                        .subjectName("English")
+                        .score(5.0)
+                        .totalQuestions(2)
+                        .correctAnswers(0)
+                        .status("SUBMITTED")
+                        .build());
+
+        assertThat(history)
+                .usingRecursiveComparison()
+                .isEqualTo(expected);
+    }
+
+    /**
+     * Tên Test: Quy tắc ID Matching (Integrated)
+     * Mục tiêu: Xác nhận số câu đúng tính trên ID (Đ/S/T) cho 1 bài thi GRADED.
+     */
+    @Test
+    void case6_idMatchingIntegrity_shouldNotDependOnScoreOrDbFlag() {
+        Exam exam = createMockExam(1, "Logic", List.of(
+                createQuestion(301, 3001),
+                createQuestion(302, 3002),
+                createQuestion(303, 3003)));
+        StudentExam se = createMockStudentExam(exam, 9.99, StudentExamStatus.GRADED);
+        List<StudentAnswer> answers = List.of(
+                createStudentAnswer(se, 301, 3001, false),
+                createStudentAnswer(se, 302, 9999, true),
+                createStudentAnswer(se, 303, null, true));
+
+        when(studentExamRepository.findTestHistoryByStudentId(anyInt(), anyList())).thenReturn(List.of(se));
+        when(studentAnswerRepository.findByStudentExam(se)).thenReturn(answers);
+
+        List<TestHistoryResponse> history = examService.getTestHistory(10);
+
+        TestHistoryResponse expected = TestHistoryResponse.builder()
+                .examId(1)
+                .examName("Logic")
+                .subjectName("Logic")
+                .score(9.99)
+                .totalQuestions(3)
+                .correctAnswers(1)
+                .status("GRADED")
+                .build();
+
+        assertThat(history).hasSize(1);
+        assertThat(history.get(0))
+                .usingRecursiveComparison()
+                .isEqualTo(expected);
+    }
+
+    
+
+    private Exam createMockExam(Integer id, String name, List<QuestionsBank> questions) {
+        Exam exam = new Exam();
+        exam.setExamId(id);
+        exam.setExamName(name);
+        exam.setSubjectName(name);
+        List<ExamQuestion> examQuestions = new ArrayList<>();
+        for (QuestionsBank q : questions) {
+            examQuestions.add(ExamQuestion.builder()
+                    .id(ExamQuestionId.builder().examId(id).questionId(q.getQuestionId()).build())
+                    .exam(exam)
+                    .question(q)
+                    .build());
+        }
+        exam.setExamQuestions(examQuestions);
+        return exam;
+    }
+
+    private QuestionsBank createQuestion(Integer questionId, Integer correctAnswerId) {
+        QuestionsBank question = new QuestionsBank();
+        question.setQuestionId(questionId);
+
+        Answer correct = new Answer();
+        correct.setAnswerId(correctAnswerId);
+        correct.setIsCorrect(true);
+        correct.setQuestion(question);
+
+        Answer wrong = new Answer();
+        wrong.setAnswerId(correctAnswerId + 10000);
+        wrong.setIsCorrect(false);
+        wrong.setQuestion(question);
+
+        question.setAnswers(List.of(correct, wrong));
+        return question;
+    }
+
+    private StudentAnswer createStudentAnswer(StudentExam studentExam, Integer questionId, Integer chosenAnswerId,
+            boolean dbIsCorrect) {
+        StudentAnswer sa = new StudentAnswer();
+        sa.setStudentExam(studentExam);
+
+        QuestionsBank question = new QuestionsBank();
+        question.setQuestionId(questionId);
+        sa.setQuestion(question);
+
+        if (chosenAnswerId != null) {
+            Answer chosen = new Answer();
+            chosen.setAnswerId(chosenAnswerId);
+            sa.setChosenAnswer(chosen);
+        }
+
+        sa.setIsCorrect(dbIsCorrect);
+        return sa;
+    }
+
+    private StudentExam createMockStudentExam(Exam exam, Double score, StudentExamStatus status) {
+        StudentExam se = new StudentExam();
+        se.setId(StudentExamId.builder().studentId(10).examId(exam.getExamId()).build());
+        se.setExam(exam);
+        se.setScore(score);
+        se.setStatus(status);
+        return se;
+    }
+}
