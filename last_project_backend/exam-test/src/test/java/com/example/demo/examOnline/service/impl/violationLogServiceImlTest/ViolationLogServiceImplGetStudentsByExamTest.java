@@ -88,20 +88,67 @@ class ViolationLogServiceImplGetStudentsByExamTest {
         assertEquals("Exam not found: 999", ex.getMessage());
     }
 
+    /*
+     * Tên Test: Lớp không có học sinh
+     * Mục tiêu: Kiểm tra exam thuộc lớp chưa có bản ghi student_classes thì trả về danh
+     * sách rỗng.
+     * Input: examId=1203
+     * DB:
+     * - users: teacherId=1201
+     * - classes: classId=1202 (không có student nào trong lớp)
+     * - exams: examId=1203 thuộc classId=1202
+     * Output:
+     * - getStudentsByExam(1203) trả về []
+     */
+    @Test
+    void case3_getStudentsByExam_classHasNoStudents_shouldReturnEmptyList() {
+        int teacherId = 1201;
+        int classId = 1202;
+        int examId = 1203;
+        LocalDateTime now = LocalDateTime.of(2026, 5, 8, 9, 0);
+
+        helper.seedUser(new UserSeed(
+                teacherId, "teacher-1201@test.com", "hash", "Teacher 1201", "0900001201", null,
+                "T-1201", "TEACHER", true,
+                Timestamp.valueOf(now.minusDays(2)), Timestamp.valueOf(now.minusDays(1))));
+
+        helper.seedClass(new ClassSeed(
+                classId, "Class 1202", "CLASS-1202", "Class without students", teacherId,
+                true, Timestamp.valueOf(now.minusDays(2)), Timestamp.valueOf(now.minusDays(1))));
+
+        helper.seedExam(new ExamSeed(
+                examId, "Exam no students", "Math", 60, 10.0,
+                Timestamp.valueOf(now.minusHours(1)), Timestamp.valueOf(now.plusDays(1)),
+                false, false, 1, "PUBLISHED",
+                Timestamp.valueOf(now.minusDays(1)), Timestamp.valueOf(now.minusDays(1)), classId, teacherId));
+
+        List<ExamStudentResponse> result = violationLogService.getStudentsByExam(examId);
+
+        assertThat(result).isEmpty();
+    }
+
         /*
          * Tên Test: Student trong lớp chưa tham gia bài thi
          * Mục tiêu: Kiểm tra map danh sách sinh viên theo examId và nhận diện đúng student
          * chưa có session bài thi.
-         * Input:
-         * Gọi violationLogService.getStudentsByExam(examId=1303).
+         * Input: examId=1303
          * DB:
-         * Seed 4 student trong cùng class; 3 student đã có student_exam, 1 student chưa tham gia.
+         * - examId=1303 có 4 student exams:
+         * -- studentId=1310, sessionId="S-1", hasTakenExam
+         * -- studentId=1311, sessionId="S-2", hasTakenExam
+         * -- studentId=1312, sessionId="S-3", hasTakenExam
+         * -- studentId=1313, sessionId=null, hasTakenExam=false (chưa tham gia thi)
+         * - Violation logs:
+         * -- studentId=1311 có 1 violation log liên quan đến examId=1303
+         * -- studentId=1312 có 2 violation logs liên quan đến examId=1303      
          * Output:
-         * Danh sách trả về đúng 4 phần tử, trong đó student chưa tham gia có hasTakenExam=false,
-         * violationCount=0 và videoUrl=null.
+         * [ExamStudentResponse(studentId=1310, hasViolations=false, violationCount=0, hasTakenExam=true, videoUrl=null),
+         *  ExamStudentResponse(studentId=1311, hasViolations=true, violationCount=1, hasTakenExam=true, videoUrl=null),
+         *  ExamStudentResponse(studentId=1312, hasViolations=true, violationCount=2, hasTakenExam=true, videoUrl="https://cdn/video.mp4"),
+         *  ExamStudentResponse(studentId=1313, hasViolations=false, violationCount=0, hasTakenExam=false, videoUrl=null)]
          */
     @Test
-    void case3_getStudentsByExam_videoUrlScenarios_shouldMapVideoUrlCorrectly_withDeepAssert() {
+    void case4_getStudentsByExam_videoUrlScenarios_shouldMapVideoUrlCorrectly_withDeepAssert() {
         int teacherId = 1301;
         int classId = 1302;
         int examId = 1303;

@@ -1,6 +1,7 @@
 package com.example.demo.examOnline.service.impl.examServiceImplTest;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -121,7 +122,7 @@ class ExamServiceimplGetOrBuildExamSnapshotTest {
      * Tên Test: ID đề thi bắt buộc
      * Mục tiêu: Validation mã đề thi là bắt buộc và không được null.
      * Input: examId=null.
-     * Output: IllegalArgumentException với message "examId is required".
+     * Output: IllegalArgumentException("examId is Required")
      */
     @Test
     void case0_examIdRequired_shouldThrowException() {
@@ -134,7 +135,7 @@ class ExamServiceimplGetOrBuildExamSnapshotTest {
      * Mục tiêu: Đảm bảo xử lý đúng khi mã đề thi không tồn tại trong hệ thống, cả
      * cache và database. *
      * Input: examId = 999.
-     * Output: RuntimeException với message "Exam not found: 999".
+     * Output: IllegalArgumentException("Exam not found: 999") 
      */
     @Test
     void case1_examIdNotFound_shouldThrowException() {
@@ -158,14 +159,12 @@ class ExamServiceimplGetOrBuildExamSnapshotTest {
      * Input:
      * - examId=1 (đề thi tồn tại với dữ liệu đầy đủ).
      * - DB:
-     * Exam {examId=1, examName="Final Exam", classEntity(Classes{classId=10, ...},
-     * teacher(User{userId=20, ...}), ...}
-     * QuestionsBank {questionId=11,..., answers=[Answer{answerId=101, ...,
-     * isCorrect=true}, Answer{answerId=102, ..., isCorrect=false}]}
-     * ExamQuestion {examId=1, questionId=11}
-     * Output: ExamSnapshot{examId=1, questions=[QuestionSnapshot{questionId=11,
-     * answers=[AnswerSnapshot{answerId=101, isCorrect=true, ...},
-     * AnswerSnapshot{answerId=102, isCorrect=false, ...}]}], ...}
+     * Exam {examId=920101, examName="Final Exam", classEntity(Classes{classId=720101, ...},
+     * QuestionsBank {questionId=11011,...,}
+     * Answers {answerId=101, isCorrect=true,...}, {answerId=102, isCorrect=false,...}
+     * ExamQuestion {examId=920101, questionId=11011}
+     * Output: 
+     * ExamSnapshot(examId=920101, questions=[QuestionSnapshot(questionId=11011,..., answers=[AnswerSnapshot(answerId=101,..., isCorrect=true), AnswerSnapshot(answerId=102,..., isCorrect=false)])], ...)
      */
     @Test
     void case2_cacheMiss_shouldBuildSnapshotSuccessfully() {
@@ -206,10 +205,21 @@ class ExamServiceimplGetOrBuildExamSnapshotTest {
         assertEquals("HARD", qSnapshot.getDifficultyLevel().name());
 
         assertEquals(2, qSnapshot.getAnswers().size());
+        assertTrue(qSnapshot.getAnswers().stream().allMatch(a -> a.getAnswerId() != null));
+        assertEquals(1, qSnapshot.getAnswers().stream().filter(a -> a.isCorrect()).count());
+        assertEquals(1, qSnapshot.getAnswers().stream().filter(a -> !a.isCorrect()).count());
+
         var aSnapshot = qSnapshot.getAnswers().stream().filter(a -> a.getAnswerText().equals("4")).findFirst()
                 .orElse(null);
         assertNotNull(aSnapshot);
         assertTrue(aSnapshot.isCorrect());
+
+        var wrongAnswerSnapshot = qSnapshot.getAnswers().stream()
+            .filter(a -> a.getAnswerText().equals("3"))
+            .findFirst()
+            .orElse(null);
+        assertNotNull(wrongAnswerSnapshot);
+        assertFalse(wrongAnswerSnapshot.isCorrect());
     }
 
     /**
@@ -249,20 +259,13 @@ class ExamServiceimplGetOrBuildExamSnapshotTest {
      * Tên Test: Snapshot nhiều câu hỏi
      * Mục tiêu: Kiểm tra tạo snapshot đề nhiều câu hỏi
      * Input:
-     * - examId=1 (đề thi tồn tại với 3 câu hỏi liên kết).
-     * - DB:
-     * Exam {examId=1}
-     * QuestionsBank {questionId=11, ..., answers=[Answer{answerId=101, ...},
-     * Answer{answerId=102, ...}]}
-     * QuestionsBank {questionId=12, ...}
-     * QuestionsBank {questionId=13, ...}
-     * ExamQuestion {examId=1, questionId=11, ...}
-     * ExamQuestion {examId=1, questionId=12, ...}
-     * ExamQuestion {examId=1, questionId=13, ...}
+     * -examId = 920301 (đề thi tồn tại với 3 câu hỏi liên kết).
+     * -DB:
+     * Exam {examId=920301, ...}
+     * Questions {questionId=12011,...,}, {questionId=12012,...}, {questionId=12013,...,}
+     * ExamQuestion {examId=920301, questionId=12011}, {examId=920301, questionId=12012},{examId=920301, questionId=12013}
      * Output:
-     * - ExamSnapshot{examId=1, questions=[QuestionSnapshot{questionId=11, ...},
-     * QuestionSnapshot{questionId=12, ...}, QuestionSnapshot{questionId=13, ...}],
-     * ...}
+     * ExamSnapshot(examId=920301, questions=[QuestionSnapshot(questionId=12011,...), QuestionSnapshot(questionId=12012,...), QuestionSnapshot(questionId=12013,...)], ...)
      */
     @Test
     void case4_cacheMiss_manyQuestions_shouldBuildSnapshotWithAllQuestions() {
@@ -292,19 +295,40 @@ class ExamServiceimplGetOrBuildExamSnapshotTest {
         assertNotNull(snapshot);
         assertEquals(examId, snapshot.getExamId());
         assertEquals(3, snapshot.getQuestions().size());
-        List<Integer> questionIds = snapshot.getQuestions().stream()
-            .map(q -> q.getQuestionId())
-            .toList();
-        assertTrue(questionIds.containsAll(List.of(12011, 12012, 12013)));
+
+        var q1 = snapshot.getQuestions().stream().filter(q -> q.getQuestionId() == 12011).findFirst().orElse(null);
+        assertNotNull(q1);
+        assertEquals(2, q1.getAnswers().size());
+        assertEquals(1, q1.getAnswers().stream().filter(a -> a.isCorrect()).count());
+        assertEquals(1, q1.getAnswers().stream().filter(a -> !a.isCorrect()).count());
+        assertNotNull(q1.getAnswers().stream().filter(a -> "4".equals(a.getAnswerText())).findFirst().orElse(null));
+        assertNotNull(q1.getAnswers().stream().filter(a -> "3".equals(a.getAnswerText())).findFirst().orElse(null));
+
+        var q2 = snapshot.getQuestions().stream().filter(q -> q.getQuestionId() == 12012).findFirst().orElse(null);
+        assertNotNull(q2);
+        assertEquals(2, q2.getAnswers().size());
+        assertEquals(1, q2.getAnswers().stream().filter(a -> a.isCorrect()).count());
+        assertEquals(1, q2.getAnswers().stream().filter(a -> !a.isCorrect()).count());
+        assertNotNull(q2.getAnswers().stream().filter(a -> "15".equals(a.getAnswerText())).findFirst().orElse(null));
+        assertNotNull(q2.getAnswers().stream().filter(a -> "10".equals(a.getAnswerText())).findFirst().orElse(null));
+
+        var q3 = snapshot.getQuestions().stream().filter(q -> q.getQuestionId() == 12013).findFirst().orElse(null);
+        assertNotNull(q3);
+        assertEquals(1, q3.getAnswers().size());
+        assertTrue(q3.getAnswers().get(0).isCorrect());
+        assertEquals("5", q3.getAnswers().get(0).getAnswerText());
+
+        assertTrue(snapshot.getQuestions().stream()
+            .flatMap(q -> q.getAnswers().stream())
+            .allMatch(a -> a.getAnswerId() != null));
     }
 
 /*
 Tên Test: Cache Hit
 Mục tiêu: Đảm bảo khi có dữ liệu trong cache, hệ thống trả về dữ liệu từ
 cache
-Input: examId=1,
-cache có snapshot ExamSnapshot{examId=1,...}
-Output: ExamSnapshot{examId=1,...}
+Input: examId=930101, cache có ExamSnapshot với examId=930101.
+Output: ExamSnapshot{examId=930101,...}
 */
 
     @Test

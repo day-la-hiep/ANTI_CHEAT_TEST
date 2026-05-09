@@ -93,37 +93,46 @@ public class ExamServiceimplForceSubmitTest {
 
     /**
      * Tên Test: Yêu cầu null
-     * Mục tiêu: Ngăn chặn crash khi nhận request rỗng.
+     * Mục tiêu: Ngăn chặn khi nhận request rỗng.
+     * Input: request = null.
+     * Output: throw IllegalArgumentException("request is null").
      */
     @Test
     void case1_requestNull_shouldThrowException() {
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> examService.forceSubmitExam(null));
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> examService.forceSubmitExam(null));
         assertEquals("request is null", ex.getMessage());
     }
 
     /**
      * Tên Test: Mã đề thi null
-     * Mục tiêu: Validation ID đề thi.
+     * Mục tiêu: Validation mã đề thi trong request.
+     * Input: examId = null, studentId=10.
+     * Output: throw IllegalArgumentException("examId is null").
      */
     @Test
     void case2_examIdNull_shouldThrowException() {
         ForceSubmitExamRequest request = new ForceSubmitExamRequest();
         request.setExamId(null);
         request.setStudentId(10);
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> examService.forceSubmitExam(request));
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> examService.forceSubmitExam(request));
         assertEquals("examId is null", ex.getMessage());
     }
 
     /**
      * Tên Test: Mã sinh viên null
-     * Mục tiêu: Validation ID sinh viên.
+     * Mục tiêu: Validation ID sinh viên trong request.
+     * Input: examId=1, studentId = null.
+     * Output: throw IllegalArgumentException("studentId is null").
      */
     @Test
     void case3_studentIdNull_shouldThrowException() {
         ForceSubmitExamRequest request = new ForceSubmitExamRequest();
         request.setExamId(1);
         request.setStudentId(null);
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> examService.forceSubmitExam(request));
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> examService.forceSubmitExam(request));
         assertEquals("studentId is null", ex.getMessage());
     }
 
@@ -131,6 +140,14 @@ public class ExamServiceimplForceSubmitTest {
      * Tên Test: Ép nộp thành công
      * Mục tiêu: Kiểm tra khi ép nộp, điểm được chốt 0 và tất cả câu trả lời mới
      * được tạo với sai.
+     * Input:
+     * - examId=3001, studentId=3010, violationType="eye_gaze".
+     * DB:
+     * - Exam tồn tại và có 2 câu hỏi trắc nghiệm.
+     * - Student đã có session student_exams và chưa trả lời câu hỏi
+     * Output:
+     * - GradeExamResponse có score=0.0, totalQuestions=2, correctAnswers=0.
+     * - DB cập nhật student_exam SUBMITTED và lưu 2 student_answers đều sai.
      */
     @Test
     void case4_forceSubmitSuccess_shouldForceZeroScore() {
@@ -192,7 +209,16 @@ public class ExamServiceimplForceSubmitTest {
 
     /**
      * Tên Test: Chưa có session thi thì không force submit được
-     * Mục tiêu: Ghi nhận lỗi hiện tại khi sinh viên chưa bắt đầu làm bài.
+     * Mục tiêu: Kiểm tra chặn force submit khi student chưa có session thi
+     * Input:
+     * - Exam(examId=3005) có 1 câu hỏi trắc nghiệm.
+     * - studentId=3015 chưa có student_exam nào cho examId=3005.
+     * - request với examId=3005, studentId=3015, violationType="eye_gaze".
+     * DB:
+     * - Có exam và câu hỏi nhưng không có student_exams cho student-exam này.
+     * Output:
+     * - throw RuntimeException("Student exam not found").
+     * - DB không phát sinh student_answers.
      */
     @Test
     void case5_noStudentExam_shouldThrowException() {
@@ -230,12 +256,16 @@ public class ExamServiceimplForceSubmitTest {
      * Tên Test: Ép nộp với đủ 3 loại câu trả lời (đúng/sai/chưa trả lời)
      * Mục tiêu: Khi force submit, tất cả câu trả lời (kể cả đã chọn đúng) đều
      * bị đánh dấu sai và điểm về 0, bất kể tình trạng câu trả lời ban đầu.
-     * Input: Student exam IN_PROGRESS với 3 câu hỏi có 3 loại đáp án:
-     *        - Q1: Student chọn đáp án đúng (is_correct=true)
-     *        - Q2: Student chọn đáp án sai (is_correct=false)
-     *        - Q3: Student không trả lời (is_correct=null)
-     * DB: Seed dữ liệu exam, 3 questions, student exam, 3 student answers
-     * Output: Response có score=0, correctAnswers=0, tất cả answers sai trong DB
+     * Input: 
+     * - examId=3006, studentId=3020, violationType="eye_gaze".
+     * DB:
+     * - Student exam IN_PROGRESS với 3 câu hỏi có 3 loại đáp án:
+     * - Q1: Student chọn đáp án đúng (is_correct=true)
+     * - Q2: Student chọn đáp án sai (is_correct=false)
+     * - Q3: Student không trả lời (is_correct=null)
+     * Output: 
+     * StuddentExam(score=0.0, status=SUBMITTED)
+     * StudentAnswer(chosendAnswer=null, is_correct=false) cho toàn bộ câu trả lời
      */
     @Test
     void case6_forceSubmitWithMixedAnswers_shouldMarkAllAsIncorrect() {
@@ -265,12 +295,8 @@ public class ExamServiceimplForceSubmitTest {
                 List.of("P", "Q"), List.of(true, false));
 
         // Get answer IDs for proper mapping
-        List<Integer> answers1 = jdbcTemplate.queryForList(
-                "SELECT id FROM answers WHERE id IN (SELECT answer_id FROM exam_questions WHERE exam_id = ? AND question_id = 3601)",
-                Integer.class, examId);
-        List<Integer> answers2 = jdbcTemplate.queryForList(
-                "SELECT id FROM answers WHERE id IN (SELECT answer_id FROM exam_questions WHERE exam_id = ? AND question_id = 3602)",
-                Integer.class, examId);
+        List<Integer> answers1 = helper.findAnswerIdsByExamAndQuestion(examId, 3601);
+        List<Integer> answers2 = helper.findAnswerIdsByExamAndQuestion(examId, 3602);
 
         // Seed student exam IN_PROGRESS status with partial score
         jdbcTemplate.update(
@@ -280,32 +306,19 @@ public class ExamServiceimplForceSubmitTest {
                 1, null, 6.67, Timestamp.valueOf(now.minusMinutes(10)),
                 StudentExamStatus.IN_PROGRESS.name(), null, "video", examId, studentId);
 
-        Integer studentExamId = jdbcTemplate.queryForObject(
-                "SELECT id FROM student_exams WHERE student_id = ? AND exam_id = ?",
-                Integer.class, studentId, examId);
-
         // Seed 3 student answers with mixed types:
         // Q1: Student answered CORRECTLY (is_correct = true)
         if (!answers1.isEmpty()) {
-            jdbcTemplate.update(
-                    "INSERT INTO student_answers (answer_content, is_correct, question_id, answer_id, student_exam_id) "
-                            + "VALUES (?, ?, ?, ?, ?)",
-                    "A", true, 3601, answers1.get(0), studentExamId);
+            helper.seedStudentAnswerWithText(true, answers1.get(0), 3601, studentId, examId, "A");
         }
 
         // Q2: Student answered INCORRECTLY (is_correct = false)
         if (!answers2.isEmpty()) {
-            jdbcTemplate.update(
-                    "INSERT INTO student_answers (answer_content, is_correct, question_id, answer_id, student_exam_id) "
-                            + "VALUES (?, ?, ?, ?, ?)",
-                    "Y", false, 3602, answers2.get(1), studentExamId);
+            helper.seedStudentAnswerWithText(false, answers2.get(1), 3602, studentId, examId, "Y");
         }
 
         // Q3: Student DID NOT answer (is_correct = null, answer_id = null)
-        jdbcTemplate.update(
-                "INSERT INTO student_answers (answer_content, is_correct, question_id, answer_id, student_exam_id) "
-                        + "VALUES (?, ?, ?, ?, ?)",
-                null, null, 3603, null, studentExamId);
+        helper.seedStudentAnswerWithText(null, null, 3603, studentId, examId, null);
 
         ForceSubmitExamRequest request = new ForceSubmitExamRequest();
         request.setExamId(examId);
@@ -337,6 +350,10 @@ public class ExamServiceimplForceSubmitTest {
         assertTrue(savedAnswers.stream().allMatch(sa -> Boolean.FALSE.equals(sa.getIsCorrect())),
                 "All answers should be marked as incorrect after force submit");
 
+        // All chosen answers must be reset to null after force submit
+        assertTrue(savedAnswers.stream().allMatch(sa -> sa.getChosenAnswer() == null),
+                "All chosen answers should be null after force submit");
+
         // All answers must have valid studentExam reference
         assertTrue(savedAnswers.stream().allMatch(sa -> sa.getStudentExam() != null),
                 "All answers must have valid studentExam reference");
@@ -345,19 +362,24 @@ public class ExamServiceimplForceSubmitTest {
         var q1Answer = savedAnswers.stream().filter(sa -> sa.getQuestion().getQuestionId() == 3601).findFirst();
         assertTrue(q1Answer.isPresent(), "Q1 answer should exist");
         assertEquals(false, q1Answer.get().getIsCorrect(), "Q1 (originally correct) should be marked incorrect");
+                assertNull(q1Answer.get().getChosenAnswer(), "Q1 chosen answer should be null after force submit");
 
         var q2Answer = savedAnswers.stream().filter(sa -> sa.getQuestion().getQuestionId() == 3602).findFirst();
         assertTrue(q2Answer.isPresent(), "Q2 answer should exist");
         assertEquals(false, q2Answer.get().getIsCorrect(), "Q2 (originally incorrect) should remain incorrect");
+                assertNull(q2Answer.get().getChosenAnswer(), "Q2 chosen answer should be null after force submit");
 
         var q3Answer = savedAnswers.stream().filter(sa -> sa.getQuestion().getQuestionId() == 3603).findFirst();
         assertTrue(q3Answer.isPresent(), "Q3 answer should exist");
         assertEquals(false, q3Answer.get().getIsCorrect(), "Q3 (originally unanswered) should be marked incorrect");
+                assertNull(q3Answer.get().getChosenAnswer(), "Q3 chosen answer should be null after force submit");
     }
 
     /**
      * Tên Test: Không tìm thấy bài thi theo examId
      * Mục tiêu: Force submit phải báo lỗi khi examId không tồn tại.
+     * Input: examId = 999999, studentId = 3010.
+     * Output: throw RuntimeException("Exam not found: 999999").
      */
     @Test
     void case7_examNotFound_shouldThrowException() {

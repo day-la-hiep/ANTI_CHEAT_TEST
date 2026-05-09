@@ -233,6 +233,30 @@ public final class ExamServiceTestHelper {
                                 isCorrect ? 1 : 0);
         }
 
+        public List<Integer> findAnswerIdsByExamAndQuestion(int examId, int questionId) {
+                Objects.requireNonNull(jdbcTemplate, "jdbcTemplate is required");
+
+                return jdbcTemplate.queryForList(
+                                "SELECT answer_id FROM answers WHERE answer_id IN (SELECT answer_id FROM exam_questions WHERE exam_id = ? AND question_id = ?)",
+                                Integer.class,
+                                examId,
+                                questionId);
+        }
+
+        public void seedStudentAnswerWithText(Boolean isCorrect, Integer chosenAnswerId, int questionId, int studentId,
+                        int examId, String answerText) {
+                Objects.requireNonNull(jdbcTemplate, "jdbcTemplate is required");
+
+                jdbcTemplate.update(
+                                "INSERT INTO student_answers (answer_text, is_correct, question_id, chosen_answer_id, student_id, exam_id) VALUES (?, ?, ?, ?, ?, ?)",
+                                answerText,
+                                isCorrect,
+                                questionId,
+                                chosenAnswerId,
+                                studentId,
+                                examId);
+        }
+
         public void seedQuestionWithAnswers(int examId, int questionId,
                         String questionText, QuestionType type, DifficultyLevel level, int teacherId,
                         List<String> answersText,

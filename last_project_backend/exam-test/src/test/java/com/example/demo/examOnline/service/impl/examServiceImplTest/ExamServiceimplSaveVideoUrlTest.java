@@ -92,6 +92,12 @@ public class ExamServiceimplSaveVideoUrlTest {
         private final Integer STUDENT_ID = 10;
         private final String VIDEO_URL = "http://cloudinary.com/video123";
 
+        /**
+         * Tên Test: examId null
+         * Mục tiêu: Kiểm tra validation khi thiếu mã đề thi.
+         * Input: examId = null, studentId = 10, videoUrl = "http://cloudinary.com/video123".
+         * Output: throw RuntimeException("examId is null").
+         */
         @Test
         void case1_examIdNull_shouldThrowException() {
                 RuntimeException ex = assertThrows(RuntimeException.class,
@@ -99,6 +105,12 @@ public class ExamServiceimplSaveVideoUrlTest {
                 assertEquals("examId is null", ex.getMessage());
         }
 
+        /**
+         * Tên Test: studentId null
+         * Mục tiêu: Kiểm tra validation khi thiếu mã sinh viên.
+         * Input: examId hợp lệ, studentId = null, videoUrl hợp lệ.
+         * Output: throw RuntimeException("studentId is null").
+         */
         @Test
         void case2_studentIdNull_shouldThrowException() {
                 RuntimeException ex = assertThrows(RuntimeException.class,
@@ -106,6 +118,14 @@ public class ExamServiceimplSaveVideoUrlTest {
                 assertEquals("studentId is null", ex.getMessage());
         }
 
+        /**
+         * Tên Test: videoUrl null
+         * Mục tiêu: Kiểm tra validation khi thiếu URL video giám sát.
+         * Input:
+         * - examId=6001, studentId=6010.
+         * DB: exam tồn tại và student thuộc lớp của exam.
+         * Output: throw RuntimeException("videoUrl is null").
+         */
         @Test
         void case3_videoUrlNull_shouldThrowException() {
                 int examId = 6001;
@@ -126,8 +146,77 @@ public class ExamServiceimplSaveVideoUrlTest {
                 assertEquals("videoUrl is null", ex.getMessage());
         }
 
+        /**
+         * Tên Test: videoUrl rỗng
+         * Mục tiêu: Kiểm tra validation khi URL video là chuỗi rỗng.
+         * Input:
+         * - examId=6002, studentId=6020, videoUrl="".
+         * DB: exam tồn tại và student thuộc lớp của exam, đã có studentExam tương ứng
+         * Output: throw IllegalArgumentException("videoUrl is empty").
+         */
         @Test
-        void case4_saveVideoUrlSuccess() {
+        void case4_videoUrlEmpty_shouldThrowException() {
+                int examId = 6002;
+                int classId = 6002;
+                int teacherId = 6003;
+                int studentId = 6020;
+                LocalDateTime now = LocalDateTime.now();
+
+                examServiceTestHelper.seedCoreData(teacherId, studentId, classId);
+                examServiceTestHelper.seedExam(new ExamServiceTestHelper.ExamSeed(
+                                examId, "Video Exam Empty Url", "Math", 60, 10.0,
+                                Timestamp.valueOf(now.minusHours(1)), Timestamp.valueOf(now.plusDays(1)),
+                                false, false, 1, "PUBLISHED",
+                                Timestamp.valueOf(now.minusDays(1)), Timestamp.valueOf(now.minusHours(2)),
+                                classId, teacherId));
+
+                IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                                () -> examService.saveVideoUrl(examId, studentId, ""));
+                assertEquals("videoUrl is empty", ex.getMessage());
+        }
+
+        /**
+         * Tên Test: videoUrl không hợp lệ
+         * Mục tiêu: Kiểm tra validation khi URL video sai định dạng.
+         * Input:
+         * - examId=6003, studentId=6030, videoUrl="invalid-url".
+         * DB: exam tồn tại và student thuộc lớp của exam.
+         * Output: throw IllegalArgumentException("videoUrl is invalid").
+         */
+        @Test
+        void case5_videoUrlInvalid_shouldThrowException() {
+                int examId = 6003;
+                int classId = 6003;
+                int teacherId = 6004;
+                int studentId = 6030;
+                LocalDateTime now = LocalDateTime.now();
+
+                examServiceTestHelper.seedCoreData(teacherId, studentId, classId);
+                examServiceTestHelper.seedExam(new ExamServiceTestHelper.ExamSeed(
+                                examId, "Video Exam Invalid Url", "Math", 60, 10.0,
+                                Timestamp.valueOf(now.minusHours(1)), Timestamp.valueOf(now.plusDays(1)),
+                                false, false, 1, "PUBLISHED",
+                                Timestamp.valueOf(now.minusDays(1)), Timestamp.valueOf(now.minusHours(2)),
+                                classId, teacherId));
+
+                IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                                () -> examService.saveVideoUrl(examId, studentId, "invalid-url"));
+                assertEquals("videoUrl is invalid", ex.getMessage());
+        }
+
+        /**
+         * Tên Test: Lưu video URL thành công
+         * Mục tiêu: Đảm bảo URL video được cập nhật đúng vào session thi hiện có.
+         * Input: examId=6001, studentId=6010, videoUrl hợp lệ.
+         * DB:
+         * - Exam tồn tại, có câu hỏi, student đã có student_exam session.
+         * Output:
+         * - student_exam được cập nhật videoUrl.
+         * - submitTime/startTime khác null.
+         * - không phát sinh thêm session mới.
+         */
+        @Test
+        void case6_saveVideoUrlSuccess() {
                 int examId = 6001;
                 int classId = 6001;
                 int teacherId = 6002;
@@ -156,8 +245,18 @@ public class ExamServiceimplSaveVideoUrlTest {
                 assertEquals(1, studentExamRepository.findByExamExamId(examId).size());
         }
 
+        /**
+         * Tên Test: Chưa có session thi thì không lưu video URL được
+         * Mục tiêu: Chặn cập nhật video khi sinh viên chưa có student_exam.
+         * Input:
+         * - examId=6005, studentId=6015, videoUrl hợp lệ.
+         * DB: có exam và câu hỏi nhưng không có student_exam của sinh viên.
+         * Output:
+         * - throw RuntimeException("Student exam not found").
+         * - DB không phát sinh student_exam/student_answers.
+         */
         @Test
-        void case5_noStudentExam_shouldThrowException() {
+        void case7_noStudentExam_shouldThrowException() {
                 int examId = 6005;
                 int classId = 6005;
                 int teacherId = 6006;

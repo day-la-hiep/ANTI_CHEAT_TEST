@@ -73,17 +73,17 @@ class ViolationLogServiceImplGetViolationsByExamAndStudentTest {
                 helper = new ViolationLogTestHelper(jdbcTemplate);
         }
 
-                /*
-                 * Tên Test: Có dữ liệu vi phạm
-                 * Mục tiêu: Kiểm tra map đầy đủ danh sách vi phạm theo examId và studentId.
-                 * Input:
-                 * Gọi violationLogService.getViolationsByExamAndStudent(examId=1403, studentId=1410).
-                 * DB:
-                 * Seed 2 violation_logs cho cùng examId và studentId.
-                 * Output:
-                 * Danh sách trả về đúng 2 phần tử và các field violationId/violationType/message/
-                 * timestamp/sessionId map đúng.
-                 */
+        /*
+         * Tên Test: Có dữ liệu vi phạm
+         * Mục tiêu: Kiểm tra map đầy đủ danh sách vi phạm theo examId và studentId.
+         * Input: examId=1403, studentId=1410
+         * DB:
+         * studentId=1410 có 2 violation_logs liên quan đến examId=1403:
+         * - ViolationLog(violationId=1, examId=1403, studentId=1410, ...)
+         * - ViolationLog(violationId=2, examId=1403, studentId=1410, ...)
+         * Output:
+         * [ViolationLogResponse(violationId=1,...), ViolationLogResponse(violationId=2,...)]
+         */
         @Test
         void case1_getViolations_foundData_shouldReturnMappedList() {
                 int teacherId = 1401;
@@ -128,9 +128,8 @@ class ViolationLogServiceImplGetViolationsByExamAndStudentTest {
         /*
          * Tên Test: Không có dữ liệu vi phạm
          * Mục tiêu: Kiểm tra khi student và exam không có violation log nào.
-         * Input:
-         * Gọi violationLogService.getViolationsByExamAndStudent(examId=1503, studentId=1510).
-         * DB: Không seed violation_logs cho cặp examId và studentId này.
+         * Input: examId=1503, studentId=1510
+         * DB: studentId=1510 không có violation_logs nào liên quan đến examId=1503.
          * Output: Trả về danh sách rỗng [].
          */
         @Test
@@ -160,7 +159,8 @@ class ViolationLogServiceImplGetViolationsByExamAndStudentTest {
          * Tên Test: examId null
          * Mục tiêu: Validate input khi examId không được truyền vào.
          * Input:
-         * Gọi violationLogService.getViolationsByExamAndStudent(examId=null, studentId=10).
+         * Gọi violationLogService.getViolationsByExamAndStudent(examId=null,
+         * studentId=10).
          * DB: Không cần seed dữ liệu vì fail ở bước validate input.
          * Output: Throw RuntimeException với message "examId is required".
          */
@@ -175,7 +175,8 @@ class ViolationLogServiceImplGetViolationsByExamAndStudentTest {
          * Tên Test: studentId null
          * Mục tiêu: Validate input khi studentId không được truyền vào.
          * Input:
-         * Gọi violationLogService.getViolationsByExamAndStudent(examId=1, studentId=null).
+         * Gọi violationLogService.getViolationsByExamAndStudent(examId=1,
+         * studentId=null).
          * DB: Không cần seed dữ liệu vì fail ở bước validate input.
          * Output: Throw RuntimeException với message "studentId is required".
          */

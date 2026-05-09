@@ -87,6 +87,12 @@ public class ExamServiceimplGradeTest {
                         answerRepository, notificationService, redisTemplate);
         }
 
+        /**
+         * Tên Test: Request null
+         * Mục tiêu: Kiểm tra validation khi payload nộp bài bị null.
+         * Input: request = null.
+         * Output: throw IllegalArgumentException("request is required").
+         */
         @Test
         void case1_requestIsNull_should_throwException() {
                 IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
@@ -94,6 +100,12 @@ public class ExamServiceimplGradeTest {
                 assertEquals("request is required", ex.getMessage());
         }
 
+        /**
+         * Tên Test: examId null
+         * Mục tiêu: Kiểm tra validation bắt buộc mã đề thi khi chấm bài.
+         * Input: request.examId = null, studentId hợp lệ.
+         * Output: throw IllegalArgumentException("examId is required").
+         */
         @Test
         void case2_examIdIsNull_should_throwException() {
                 SubmitExamRequest request = new SubmitExamRequest();
@@ -104,6 +116,12 @@ public class ExamServiceimplGradeTest {
                 assertEquals("examId is required", ex.getMessage());
         }
 
+        /**
+         * Tên Test: studentId null
+         * Mục tiêu: Kiểm tra validation bắt buộc mã sinh viên khi chấm bài.
+         * Input: request.studentId = null, examId hợp lệ.
+         * Output: throw IllegalArgumentException("studentId is required").
+         */
         @Test
         void case3_studentIdIsNull_should_throwException() {
                 SubmitExamRequest request = new SubmitExamRequest();
@@ -114,6 +132,12 @@ public class ExamServiceimplGradeTest {
                 assertEquals("studentId is required", ex.getMessage());
         }
 
+        /**
+         * Tên Test: Danh sách câu trả lời null
+         * Mục tiêu: Đảm bảo hệ thống từ chối request không có danh sách trả lời.
+         * Input: request.answers = null.
+         * Output: throw IllegalArgumentException("answers list is required").
+         */
         @Test
         void case4_answersListIsNull_should_throwException() {
                 SubmitExamRequest request = new SubmitExamRequest();
@@ -125,6 +149,12 @@ public class ExamServiceimplGradeTest {
                 assertEquals("answers list is required", ex.getMessage());
         }
 
+        /**
+         * Tên Test: questionId null trong item answers
+         * Mục tiêu: Kiểm tra validation từng phần tử trong danh sách trả lời.
+         * Input: answers chứa 1 item có questionId = null.
+         * Output: throw IllegalArgumentException("questionId in answers is required").
+         */
         @Test
         void case5_questionIdInItemIsNull_should_throwException() {
                 SubmitExamRequest request = new SubmitExamRequest();
@@ -136,6 +166,12 @@ public class ExamServiceimplGradeTest {
                 assertEquals("questionId in answers is required", ex.getMessage());
         }
 
+        /**
+         * Tên Test: Đề thi không tồn tại
+         * Mục tiêu: Đảm bảo lỗi rõ ràng khi chấm điểm cho examId không có trong DB.
+         * Input: examId = 9999, studentId hợp lệ, answers rỗng.
+         * Output: throw RuntimeException("Exam not found: 9999").
+         */
         @Test
         void case6_examNotFound_should_throwException() {
                 SubmitExamRequest request = new SubmitExamRequest();
@@ -147,8 +183,71 @@ public class ExamServiceimplGradeTest {
                 assertEquals("Exam not found: 9999", ex.getMessage());
         }
 
+        /**
+         * Tên Test: Chưa có phiên thi của sinh viên
+         * Mục tiêu: Đảm bảo không chấm điểm khi sinh viên chưa bắt đầu bài thi.
+         * Input:
+         * - examId=4201, studentId=4210, answers rỗng.
+         * DB:
+         * - Không có bản ghi student_exam nào cho cặp examId=4201 và studentId=4210 (chưa bắt đầu thi).
+         * Output:
+         * - throw RuntimeException("Student exam not found").
+         * - DB không phát sinh student_exam hoặc student_answers mới.
+         */
         @Test
-        void case7_gradeExamSuccess() {
+        void case7_noStudentExam_shouldThrow() {
+                int examId = 4201;
+                int classId = 4201;
+                int teacherId = 4202;
+                int studentId = 4210;
+
+                LocalDateTime now = LocalDateTime.now();
+                examServiceTestHelper.seedCoreData(teacherId, studentId, classId);
+                examServiceTestHelper.seedExam(new ExamServiceTestHelper.ExamSeed(
+                                examId, "No Session Exam", "Math", 60, 10.0,
+                                Timestamp.valueOf(now.minusHours(1)), Timestamp.valueOf(now.plusDays(1)),
+                                false, false, 1, "PUBLISHED",
+                                Timestamp.valueOf(now.minusDays(1)), Timestamp.valueOf(now.minusHours(2)),
+                                classId, teacherId));
+                examServiceTestHelper.seedQuestionWithAnswers(examId, 42011,
+                                "Q1", QuestionType.MULTIPLE_CHOICE, DifficultyLevel.EASY, teacherId,
+                                List.of("A", "B"), List.of(true, false));
+
+                SubmitExamRequest request = new SubmitExamRequest();
+                request.setExamId(examId);
+                request.setStudentId(studentId);
+                request.setAnswers(new ArrayList<>());
+
+                RuntimeException ex = assertThrows(RuntimeException.class,
+                                () -> examService.gradeExam(request));
+                assertEquals("Student exam not found", ex.getMessage());
+
+                // DB should still not have a started session for this student/exam
+                assertFalse(studentExamRepository.findByStudentUserIdAndExamExamId(studentId, examId).isPresent());
+                assertTrue(studentAnswerRepository.findByStudentIdAndExamId(studentId, examId).isEmpty());
+        }
+
+        /**
+         * Tên Test: Chấm bài thành công với đủ 3 trạng thái trả lời
+         * Mục tiêu: Kiểm tra luồng chấm điểm đầy đủ gồm câu đúng, câu sai và câu bỏ trống,
+         * đồng thời xác nhận dữ liệu kết quả được lưu vào DB.
+         * Input:
+         * - examId=4001, studentId=4010.
+         * DB:
+         * Exam(examId=4001) 
+         * ExamQuestion(examId=4001, questionId=4101) - Q1 correct answerId=41011
+         * ExamQuestion(examId=4001, questionId=4102) - Q2 correct answerId=41021
+         * ExamQuestion(examId=4001, questionId=4103) - Q3 correct answerId=41031
+         * StudentExam(studentId=4010, examId=4001) - đã tồn tại (bắt buộc để chấm điểm)
+         * StudentAnswer(studentId=4010, examId=4001, questionId=4101, chosenAnswerId=41011) - trả lời đúng
+         * StudentAnswer(studentId=4010, examId=4001, questionId=4102, chosenAnswerId=41022) - trả lời sai
+         * StudentAnswer(studentId=4010, examId=4001, questionId=4103, chosenAnswerId=null) - bỏ trống
+         * Output:
+         * - GradeExamResponse(examId=4001, totalQuestions=3, correctAnswers=1, score=3.33, details=[...]).
+         * - DB: student_exam chuyển SUBMITTED và lưu đủ 3 student_answers.
+         */
+        @Test
+        void case8_gradeExamSuccess() {
                 int examId = 4001;
                 int classId = 4001;
                 int teacherId = 4002;
@@ -230,39 +329,19 @@ public class ExamServiceimplGradeTest {
                 assertTrue(Boolean.FALSE.equals(byQuestionId.get(q3).getIsCorrect()));
         }
 
-        @Test
-        void case8_noStudentExam_shouldThrow() {
-                int examId = 4201;
-                int classId = 4201;
-                int teacherId = 4202;
-                int studentId = 4210;
+        
 
-                LocalDateTime now = LocalDateTime.now();
-                examServiceTestHelper.seedCoreData(teacherId, studentId, classId);
-                examServiceTestHelper.seedExam(new ExamServiceTestHelper.ExamSeed(
-                                examId, "No Session Exam", "Math", 60, 10.0,
-                                Timestamp.valueOf(now.minusHours(1)), Timestamp.valueOf(now.plusDays(1)),
-                                false, false, 1, "PUBLISHED",
-                                Timestamp.valueOf(now.minusDays(1)), Timestamp.valueOf(now.minusHours(2)),
-                                classId, teacherId));
-                examServiceTestHelper.seedQuestionWithAnswers(examId, 42011,
-                                "Q1", QuestionType.MULTIPLE_CHOICE, DifficultyLevel.EASY, teacherId,
-                                List.of("A", "B"), List.of(true, false));
-
-                SubmitExamRequest request = new SubmitExamRequest();
-                request.setExamId(examId);
-                request.setStudentId(studentId);
-                request.setAnswers(new ArrayList<>());
-
-                RuntimeException ex = assertThrows(RuntimeException.class,
-                                () -> examService.gradeExam(request));
-                assertEquals("Student exam not found", ex.getMessage());
-
-                // DB should still not have a started session for this student/exam
-                assertFalse(studentExamRepository.findByStudentUserIdAndExamExamId(studentId, examId).isPresent());
-                assertTrue(studentAnswerRepository.findByStudentIdAndExamId(studentId, examId).isEmpty());
-        }
-
+        /**
+         * Tên Test: Đề thi không có câu hỏi
+         * Mục tiêu: Đảm bảo hệ thống chấm điểm an toàn khi đề thi rỗng và trả score=0.
+         * Input:
+         * - Exam(examId=4401) có 0 câu hỏi.
+         * - studentId=4410 đã bắt đầu thi (student_exam tồn tại).
+         * - answers rỗng.
+         * Output:
+         * - GradeExamResponse: totalQuestions=0, correctAnswers=0, score=0.0.
+         * - DB: student_exam cập nhật SUBMITTED, không lưu student_answers.
+         */
         @Test
         void case9_noQuestions_scoreZero() {
                 int examId = 4401;

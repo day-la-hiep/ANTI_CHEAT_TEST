@@ -151,7 +151,7 @@ class ExamServiceimplGetListExamTest {
          * Exam(id=910201, classId=710102, ...) - inside student's class
          * Exam(id=910202, classId=710199, ...) - outside student's class
          * Output: 
-         * Trả về chỉ 1 exam (910201) - exam trong class của student
+         * ExamResponse(examId=910201, classId=710102, ...) - only exam inside student's class is returned
          */
         @Test
         void case2_findExamByStudentIdWithFullCombo_shouldReturnExam() {
@@ -229,7 +229,7 @@ class ExamServiceimplGetListExamTest {
          * Exam(id=920402, classId=720401, ...)
          * Exam(id=920499, classId=720499, ...)
          * Output:
-         * Trả về đúng 2 exam thuộc classId=720401.
+         * [ExamResponse(examId=920401, classId=720401, ...), ExamResponse(examId=920402, classId=720401, ...)]
          */
         @Test
         void case4_studentIdNull_classIdNotNull_shouldReturnAllByClassId() {
@@ -277,12 +277,15 @@ class ExamServiceimplGetListExamTest {
          * Tên Test: classId null, studentId có giá trị
          * Mục tiêu: Khi classId null thì lấy exam theo toàn bộ class mà student thuộc về.
          * Input:
-         * ExamFilterRequest(studentId=620501, classId=null), Pageable(0, 10).
+         * studentId=620501, classId=null, page=0, size=10.
          * DB:
-         * Student 620501 thuộc class 720501 và 720502.
-         * Exam ở class 720501, 720502, 720599.
+         * Student[id=620501], Class(id=720501) và Class(id=720502).
+         * StudentClass(studentId=620501, classId=720501) -> student thuộc class 720501
+         * StudentClass(studentId=620501, classId=720502) -> student thuộc class 720502
+         * Exam[id=920501, classId=720501, teacherId=820501, ...]
+         * Exam[id=920502, classId=720502, teacherId=820502, ...]
          * Output:
-         * Chỉ trả về exam thuộc class 720501 và 720502.
+         * [ExamResponse(examId=920501, classId=720501, ...), ExamResponse(examId=920502, classId=720502, ...)]
          */
         @Test
         void case5_studentIdNotNull_classIdNull_shouldReturnByStudentClassesOnly() {
@@ -356,14 +359,20 @@ class ExamServiceimplGetListExamTest {
          * Tên Test: Lấy toàn bộ exam với các trạng thái làm bài
          * Mục tiêu: Lấy toàn bộ exam bất kể studentExam status (SUBMITTED, GRADED, IN_PROGRESS, hoặc không có attempt).
          * Input:
-         * ExamFilterRequest(studentId=620701, classId=720701), Pageable(0, 10).
+         * studentId=620701, classId=720701, page=0, size=10.
          * DB:
-         * StudentExam status: SUBMITTED, GRADED, IN_PROGRESS.
+         * Exam(id=920711, classId=720701, teacherId=820701, ...)
+         * Exam(id=920712, classId=720701, teacherId=820701, ...)
+         * Exam(id=920713, classId=720701, teacherId=820701, ...)
+         * Exam(id=920714, classId=720701, teacherId=820701, ...)
+         * StudentExam(studentId=620701, examId=920711, status=SUBMITTED, ...)
+         * StudentExam(studentId=620701, examId=920713, status=IN_PROGRESS, ...)
+         * 
          * Output:
-         * Trả về tất cả 4 exam (không exclude gì).
+         * [ExamResponse(examId=920711, ...), ExamResponse(examId=920712, ...), ExamResponse(examId=920713, ...), ExamResponse(examId=920714, ...)]
          */
         @Test
-        void case7_getAllExamsWithVariousStatuses_shouldReturnAll() {
+        void case6_getAllExamsWithVariousStatuses_shouldReturnAll() {
                 int studentId = 620701;
                 int classId = 720701;
                 int teacherId = 820701;
@@ -423,11 +432,16 @@ class ExamServiceimplGetListExamTest {
          * Mục tiêu: Trả về toàn bộ exam đang active, không phụ thuộc student/class filter.
          * Input:
          * ExamFilterRequest(studentId=null, classId=null), Pageable(0, 10).
+         * DB:
+         * Exam(id=920801, classId=720801, teacherId=820801, ... active)
+         * Exam(id=920802, classId=720802, teacherId=820802, ... active)
+         * 
          * Output:
-         * Trả về tất cả exam active đã seed.
+         * [ExamResponse(examId=920801, classId=720801, teacherId=820801, ...), ExamResponse(examId=920802, classId=720802, teacherId=820802, ...)]
+         * 
          */
         @Test
-        void case8_studentIdNull_classIdNull_shouldReturnAllActiveExams() {
+        void case7_studentIdNull_classIdNull_shouldReturnAllActiveExams() {
                 int teacherA = 820801;
                 int teacherB = 820802;
                 int classA = 720801;
@@ -467,16 +481,16 @@ class ExamServiceimplGetListExamTest {
          * Mục tiêu: Validation đối tượng request không được null.
          * Input: request=null, Pageable(0, 10).
          * DB: không cần seed exam nào vào MySQL trước test.
-         * Output: NullPointerException khi truy cập getClassId() trên null request.
+         * Output: IllegalArgumentException("request is required") 
          */
         @Test
-        void case9_nullRequest_shouldThrowException() {
+        void case8_nullRequest_shouldThrowException() {
                 Pageable pageable = PageRequest.of(0, 10);
 
-                NullPointerException ex = assertThrows(NullPointerException.class,
+                IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                                 () -> examService.getListExam(null, pageable));
 
-                assertTrue(ex.getMessage().contains("request"));
+                assertTrue(ex.getMessage().contains("request is required"));
         }
 
         /**
@@ -484,30 +498,33 @@ class ExamServiceimplGetListExamTest {
          * Mục tiêu: Validation đối tượng phân trang không được null.
          * Input: ExamFilterRequest(studentId=1, classId=10), pageable=null.
          * DB: không cần seed exam nào vào MySQL trước test.
-         * Output: NullPointerException khi truy cập getPageNumber() trên null pageable.
+         * Output: IllegalArgumentException("pageable is required")
          */
         @Test
-        void case10_nullPageable_shouldThrowException() {
+        void case9_nullPageable_shouldThrowException() {
                 ExamFilterRequest request = new ExamFilterRequest(1, 10);
 
-                NullPointerException ex = assertThrows(NullPointerException.class,
+                IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                                 () -> examService.getListExam(request, null));
 
-                assertTrue(ex.getMessage().contains("pageable"));
+                assertTrue(ex.getMessage().contains("pageable is required"));
         }
 
         /*
          * Tên Test: Sắp xếp theo startTime gần nhất đến xa nhất
          * Mục tiêu: Kiểm tra sort theo startTime DESC (gần nhất = mới nhất, xa nhất = lâu nhất).
          * Input:
-         * ExamFilterRequest(studentId=620901, classId=720901), Pageable(0, 10).
+         * studentId=620901, classId=720901, page=0, size=10.
          * DB:
-         * Exam với startTime khác nhau.
+         * Exam(id=920901, classId=720901, teacherId=820901, startTime=now-10h)
+         * Exam(id=920902, classId=720901, teacherId=820901, startTime=now-5h)
+         * Exam(id=920903, classId=720901, teacherId=820901, startTime=now-1h)
+         * 
          * Output:
-         * Trả về các exam với endTime không khác nhau, sắp xếp theo startTime DESC.
+         * Output: [ExamResponse(examId=920903, startTime=now-1h), ExamResponse(examId=920902, startTime=now-5h), ExamResponse(examId=920901, startTime=now-10h)]
          */
         @Test
-        void case11_sortByStartTimeDescFromNearestToFarthest_shouldReturnOrderedByStartTimeDesc() {
+        void case10_sortByStartTimeDescFromNearestToFarthest_shouldReturnOrderedByStartTimeDesc() {
                 int studentId = 620901;
                 int classId = 720901;
                 int teacherId = 820901;

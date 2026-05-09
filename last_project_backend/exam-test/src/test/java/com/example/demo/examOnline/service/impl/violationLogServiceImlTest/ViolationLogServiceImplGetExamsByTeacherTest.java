@@ -33,6 +33,16 @@ import com.example.demo.examOnline.service.impl.violationLogServiceImlTest.Viola
 import com.example.demo.examOnline.service.impl.violationLogServiceImlTest.ViolationLogTestHelper.UserSeed;
 import com.example.demo.examOnline.service.impl.violationLogServiceImlTest.ViolationLogTestHelper.ViolationLogSeed;
 
+/**
+ * Bộ test cho hàm getExamsByTeacher trong ViolationLogServiceImpl.
+ *
+ * Mục tiêu:
+ * - Xác nhận hành vi trả danh sách bài thi theo giáo viên.
+ * - Xác nhận số lượng student tham gia là distinct theo studentId.
+ * - Xác nhận số lượng vi phạm được tổng hợp theo examId.
+ *
+ * Dữ liệu test dùng MySQL thật qua DataJpaTest và rollback sau mỗi test.
+ */
 @DataJpaTest(properties = {
         "spring.datasource.url=jdbc:mysql://localhost:3306/online_exam_platform?useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true",
         "spring.datasource.username=root",
@@ -75,13 +85,29 @@ class ViolationLogServiceImplGetExamsByTeacherTest {
         fixedTime = LocalDateTime.of(2025, 1, 1, 8, 0);
     }
 
+        /*
+         * Tên test: Case 1 - teacherId null
+         * Mục tiêu: Kiểm tra xử lý input teacherId null.
+         * Input: getExamsByTeacher(null).
+         * DB seed: Không cần.
+         * Output kỳ vọng: Throw IllegalArgumentException("teacherId is required").
+         */
     @Test
     void case1_getExamsByTeacher_teacherIdNull_shouldThrowException() {
-        RuntimeException ex = assertThrows(RuntimeException.class,
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> violationLogService.getExamsByTeacher(null));
         assertEquals("teacherId is required", ex.getMessage());
     }
 
+        /*
+         * Tên test: Case 2 - Giáo viên tồn tại nhưng chưa có bài thi
+         * Mục tiêu: Trả về danh sách rỗng khi teacher chưa tạo exam nào.
+         * Input: teacherId=1001
+         * DB:
+         * Giáo viên với userId=1001 tồn tại, không có exam nào liên quan
+         * 
+         * Output kỳ vọng: Danh sách kết quả rỗng.
+         */
     @Test
     void case2_getExamsByTeacher_noExams_shouldReturnEmptyList() {
         int teacherId = 1001;
@@ -103,8 +129,40 @@ class ViolationLogServiceImplGetExamsByTeacherTest {
         assertTrue(result.isEmpty());
     }
 
+        /*
+         * Tên test: Case 3 - Giáo viên không tồn tại
+         * Mục tiêu: Kiểm tra teacherId không tồn tại thì trả về rỗng.
+         * Input: teacherId=1999
+         * DB: Không có user nào với userId=1999 trong bảng users.
+         * DB seed: Không seed user có id=1999.
+         * Output kỳ vọng: Danh sách kết quả rỗng.
+         */
     @Test
-    void case3_getExamsByTeacher_oneExam_studentsWithDifferentAttempts_shouldCountDistinctStudents() {
+        void case3_getExamsByTeacher_teacherNotFound_shouldReturnEmptyList() {
+                int teacherIdNotExists = 1999;
+
+                List<TeacherExamResponse> result = violationLogService.getExamsByTeacher(teacherIdNotExists);
+
+                assertTrue(result.isEmpty());
+        }
+
+        /*
+         * Tên test: Case 4 - Một bài thi, nhiều học sinh, nhiều vi phạm
+         * Mục tiêu:
+         * - studentCount phải là số lượng học sinh distinct trong student_exams.
+         * - violationCount phải là tổng số bản ghi violation_logs theo exam.
+         * Input: getExamsByTeacher(teacherId=1101).
+         * DB seed:
+         * - users: teacherId=1101, studentAId=1120, studentBId=1121.
+         * - classes: classId=1110 thuộc teacherId=1101.
+         * - exams: examId=1100 thuộc classId=1110.
+         * - student_exams: 2 bản ghi cho studentAId và studentBId.
+         * - violation_logs: 3 bản ghi cho examId=1100.
+         * Output kỳ vọng:
+         * TeacherExamResponse(examId=1100, studentCount=2, violationCount=3, ...)
+         */
+        @Test
+        void case4_getExamsByTeacher_oneExam_studentsWithDifferentAttempts_shouldCountDistinctStudents() {
         int teacherId = 1101;
         int classId = 1110;
         int examId = 1100;
@@ -169,8 +227,19 @@ class ViolationLogServiceImplGetExamsByTeacherTest {
         assertThat(response).usingRecursiveComparison().isEqualTo(expected);
     }
 
+        /*
+         * Tên test: Case 5 - Nhiều bài thi của cùng giáo viên
+         * Mục tiêu: Trả về đầy đủ danh sách exam theo teacherId.
+         * Input: getExamsByTeacher(teacherId=1201).
+         * DB seed:
+         * - users: teacherId=1201.
+         * - classes: classAId=1210, classBId=1211 thuộc teacherId=1201.
+         * - exams: 1200, 1201, 1202 thuộc hai lớp trên.
+         * Output kỳ vọng:
+         * [TeacherExamResponse(examId=1200,...), TeacherExamResponse(examId=1201,...), TeacherExamResponse(examId=1202,...)]
+         */
     @Test
-    void case4_getExamsByTeacher_multipleExams_shouldReturnAllExams() {
+        void case5_getExamsByTeacher_multipleExams_shouldReturnAllExams() {
         int teacherId = 1201;
         int classAId = 1210;
         int classBId = 1211;
