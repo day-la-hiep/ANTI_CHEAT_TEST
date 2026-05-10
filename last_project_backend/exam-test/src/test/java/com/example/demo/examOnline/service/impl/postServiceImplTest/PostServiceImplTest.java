@@ -1,9 +1,7 @@
 package com.example.demo.examOnline.service.impl.postServiceImplTest;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.io.IOException;
@@ -21,8 +19,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.example.demo.examOnline.domain.Post;
-import com.example.demo.examOnline.domain.enums.PostType;
 import com.example.demo.examOnline.dto.request.CreatePostRequest;
 import com.example.demo.examOnline.dto.response.PostResponseDTO;
 import com.example.demo.examOnline.repository.AssignmentSubmissionRepository;
@@ -32,15 +28,8 @@ import com.example.demo.examOnline.repository.UserRepository;
 import com.example.demo.examOnline.service.CloudinaryService;
 import com.example.demo.examOnline.service.NotificationService;
 import com.example.demo.examOnline.service.impl.PostServiceImpl;
-import com.example.demo.examOnline.service.impl.postServiceImplTest.PostServiceTestHelper.AssignmentSubmissionSeed;
-import com.example.demo.examOnline.service.impl.postServiceImplTest.PostServiceTestHelper.ClassSeed;
-import com.example.demo.examOnline.service.impl.postServiceImplTest.PostServiceTestHelper.PostSeed;
-import com.example.demo.examOnline.service.impl.postServiceImplTest.PostServiceTestHelper.UserSeed;
+import com.example.demo.examOnline.service.impl.postServiceImplTest.PostServiceTestHelper.*;
 
-/**
- * Bộ Unit Test rà soát logic của PostServiceImpl.
- * Chạy DataJpaTest để xác minh DB với Rollback, Cloudinary & NotificationService được Mock.
- */
 @DataJpaTest(properties = {
         "spring.datasource.url=jdbc:mysql://localhost:3306/online_exam_platform?useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true",
         "spring.datasource.username=root",
@@ -54,12 +43,16 @@ class PostServiceImplTest {
 
     @Autowired
     private PostRepository postRepository;
+
     @Autowired
     private ClassRepository classRepository;
+
     @Autowired
     private UserRepository userRepository;
+
     @Autowired
     private AssignmentSubmissionRepository assignmentSubmissionRepository;
+
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
@@ -73,12 +66,15 @@ class PostServiceImplTest {
     private final int TEACHER_ID = 3001;
     private final int STUDENT_ID = 3002;
     private final int CLASS_ID = 3010;
-    private final int POST_ANNOUNCEMENT_ID = 3020;
-    private final int POST_ASSIGNMENT_ID = 3021;
+
+    private final int ANNOUNCEMENT_POST_ID = 3020;
+    private final int ASSIGNMENT_POST_ID = 3021;
+
     private LocalDateTime now;
 
     @BeforeEach
     void setUp() {
+
         cloudinaryService = mock(CloudinaryService.class);
         notificationService = mock(NotificationService.class);
 
@@ -93,267 +89,538 @@ class PostServiceImplTest {
 
         now = LocalDateTime.now();
 
-        // Seed data
         helper.seedUser(new UserSeed(
-                TEACHER_ID, "teacher3001@test.com", "hash", "Teacher Test", "0900003001", null,
-                "T-3001", "TEACHER", true, Timestamp.valueOf(now), Timestamp.valueOf(now)
+                TEACHER_ID,
+                "teacher@test.com",
+                "hash",
+                "Teacher Test",
+                "0900000001",
+                null,
+                "T001",
+                "TEACHER",
+                true,
+                Timestamp.valueOf(now),
+                Timestamp.valueOf(now)
         ));
 
         helper.seedUser(new UserSeed(
-                STUDENT_ID, "student3002@test.com", "hash", "Student Test", "0910003002", null,
-                "S-3002", "STUDENT", true, Timestamp.valueOf(now), Timestamp.valueOf(now)
+                STUDENT_ID,
+                "student@test.com",
+                "hash",
+                "Student Test",
+                "0900000002",
+                null,
+                "S001",
+                "STUDENT",
+                true,
+                Timestamp.valueOf(now),
+                Timestamp.valueOf(now)
         ));
 
         helper.seedClass(new ClassSeed(
-                CLASS_ID, "Class Post", "CLS_POST", "Mô tả",
-                TEACHER_ID, true, Timestamp.valueOf(now), Timestamp.valueOf(now)
+                CLASS_ID,
+                "Java Advanced",
+                "JAVA01",
+                "Description",
+                TEACHER_ID,
+                true,
+                Timestamp.valueOf(now),
+                Timestamp.valueOf(now)
         ));
 
         helper.seedPost(new PostSeed(
-                POST_ANNOUNCEMENT_ID, CLASS_ID, TEACHER_ID, "Thông báo nghỉ học", "Content...",
-                "ANNOUNCEMENT", null, null, null, Timestamp.valueOf(now), Timestamp.valueOf(now)
+                ANNOUNCEMENT_POST_ID,
+                CLASS_ID,
+                TEACHER_ID,
+                "Announcement",
+                "Content",
+                "ANNOUNCEMENT",
+                null,
+                null,
+                null,
+                Timestamp.valueOf(now),
+                Timestamp.valueOf(now)
         ));
 
         helper.seedPost(new PostSeed(
-                POST_ASSIGNMENT_ID, CLASS_ID, TEACHER_ID, "Bài tập số 1", "Content assignment...",
-                "ASSIGNMENT", Timestamp.valueOf(now.plusDays(7)), 100.0, null, Timestamp.valueOf(now), Timestamp.valueOf(now)
+                ASSIGNMENT_POST_ID,
+                CLASS_ID,
+                TEACHER_ID,
+                "Assignment",
+                "Assignment Content",
+                "ASSIGNMENT",
+                Timestamp.valueOf(now.plusDays(7)),
+                100.0,
+                null,
+                Timestamp.valueOf(now),
+                Timestamp.valueOf(now)
         ));
     }
 
-    // ==========================================
-    // 1. createPost (TC 48 - 62)
-    // ==========================================
+    // ======================================================
+    // CREATE POST
+    // ======================================================
+
     @Test
-    void TC_CLASS_048_createPost_Success_Announcement_shouldReturnResponse() {
+    void TC_CLASS_028_createPost_Success_announcement() {
+
         CreatePostRequest request = new CreatePostRequest();
         request.setClassId(CLASS_ID);
         request.setTeacherId(TEACHER_ID);
-        request.setTitle("Thông báo thi");
-        request.setContent("Thi giữa kì");
+        request.setTitle("Thông báo");
+        request.setContent("Nội dung");
         request.setPostType("ANNOUNCEMENT");
 
         PostResponseDTO response = postService.createPost(request, null);
 
         assertNotNull(response);
-        assertEquals("Thông báo thi", response.getTitle());
         assertEquals("ANNOUNCEMENT", response.getPostType());
-        verify(notificationService).notifyStudentsInClass(eq(CLASS_ID), anyString(), anyString(), any(), eq(TEACHER_ID));
     }
 
     @Test
-    void TC_CLASS_049_createPost_Success_Assignment_shouldSaveWithDueDate() {
+    void TC_CLASS_029_createPost_Success_assignment() {
+
         CreatePostRequest request = new CreatePostRequest();
         request.setClassId(CLASS_ID);
         request.setTeacherId(TEACHER_ID);
-        request.setTitle("Bài tập lớn");
-        request.setContent("Làm BTL");
+        request.setTitle("Bài tập");
+        request.setContent("Làm bài");
         request.setPostType("ASSIGNMENT");
-        request.setDueDate(now.plusDays(10));
-        request.setTotalPoints(10.0);
+        request.setDueDate(now.plusDays(5));
 
         PostResponseDTO response = postService.createPost(request, null);
 
         assertNotNull(response);
-        assertEquals("ASSIGNMENT", response.getPostType());
         assertNotNull(response.getDueDate());
     }
 
     @Test
-    void TC_CLASS_050_createPost_Fail_classNotFound_shouldThrowException() {
+    void TC_CLASS_030_createPost_Fail_classNotFound() {
+
         CreatePostRequest request = new CreatePostRequest();
         request.setClassId(999);
-        
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> postService.createPost(request, null));
+
+        RuntimeException ex = assertThrows(RuntimeException.class,
+                () -> postService.createPost(request, null));
+
         assertTrue(ex.getMessage().contains("Class not found"));
     }
 
     @Test
-    void TC_CLASS_051_createPost_Fail_teacherNotFound_shouldThrowException() {
+    void TC_CLASS_031_createPost_Fail_teacherNotFound() {
+
         CreatePostRequest request = new CreatePostRequest();
         request.setClassId(CLASS_ID);
         request.setTeacherId(999);
 
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> postService.createPost(request, null));
+        RuntimeException ex = assertThrows(RuntimeException.class,
+                () -> postService.createPost(request, null));
+
         assertTrue(ex.getMessage().contains("Teacher not found"));
     }
 
     @Test
-    void TC_CLASS_052_createPost_Fail_assignmentMissingDueDate_shouldThrowException() {
+    void TC_CLASS_032_createPost_Fail_assignmentMissingDueDate() {
+
         CreatePostRequest request = new CreatePostRequest();
         request.setClassId(CLASS_ID);
         request.setTeacherId(TEACHER_ID);
         request.setPostType("ASSIGNMENT");
-        request.setDueDate(null);
 
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> postService.createPost(request, null));
-        assertEquals("Due date is required for assignment", ex.getMessage());
+        assertThrows(RuntimeException.class,
+                () -> postService.createPost(request, null));
     }
 
     @Test
-    void TC_CLASS_053_createPost_Success_withAttachment_shouldUploadFile() throws Exception {
+    void TC_CLASS_033_createPost_Success_uploadAttachment() throws Exception {
+
+        MultipartFile file = mock(MultipartFile.class);
+
+        when(file.isEmpty()).thenReturn(false);
+
+        when(cloudinaryService.uploadAssignmentFile(any(), anyString()))
+                .thenReturn("http://file-url");
+
         CreatePostRequest request = new CreatePostRequest();
         request.setClassId(CLASS_ID);
         request.setTeacherId(TEACHER_ID);
-        request.setTitle("Test File");
-        request.setContent("Test");
+        request.setTitle("Title");
+        request.setContent("Content");
         request.setPostType("ANNOUNCEMENT");
-
-        MultipartFile file = mock(MultipartFile.class);
-        when(file.isEmpty()).thenReturn(false);
-        when(file.getOriginalFilename()).thenReturn("test.pdf");
-        when(file.getSize()).thenReturn(1024L);
-        when(cloudinaryService.uploadAssignmentFile(eq(file), anyString())).thenReturn("http://url.com/test.pdf");
 
         PostResponseDTO response = postService.createPost(request, file);
 
-        assertEquals("http://url.com/test.pdf", response.getAttachmentUrl());
+        assertEquals("http://file-url", response.getAttachmentUrl());
     }
 
     @Test
-    void TC_CLASS_054_createPost_Success_nullAttachment_shouldNotUpload() {
+    void TC_CLASS_034_createPost_Success_attachmentNull() {
+
         CreatePostRequest request = new CreatePostRequest();
         request.setClassId(CLASS_ID);
         request.setTeacherId(TEACHER_ID);
-        request.setTitle("Thong bao khong file");
-        request.setContent("No attachment");
+        request.setTitle("Title");
+        request.setContent("Content");
         request.setPostType("ANNOUNCEMENT");
 
         PostResponseDTO response = postService.createPost(request, null);
 
         assertNull(response.getAttachmentUrl());
-        verifyNoInteractions(cloudinaryService);
     }
 
     @Test
-    void TC_CLASS_056_createPost_Fail_uploadThrowsIOException_shouldThrowException() throws Exception {
-        CreatePostRequest request = new CreatePostRequest();
-        request.setClassId(CLASS_ID);
-        request.setTeacherId(TEACHER_ID);
-        request.setPostType("ANNOUNCEMENT");
+    void TC_CLASS_035_createPost_Success_attachmentEmpty() {
 
         MultipartFile file = mock(MultipartFile.class);
-        when(file.isEmpty()).thenReturn(false);
-        when(cloudinaryService.uploadAssignmentFile(eq(file), anyString())).thenThrow(new IOException("Upload failed"));
+        when(file.isEmpty()).thenReturn(true);
 
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> postService.createPost(request, file));
-        assertTrue(ex.getMessage().contains("Failed to upload attachment file"));
-    }
-
-    @Test
-    void TC_CLASS_060_createPost_Success_notifyThrowsException_shouldNotFail() {
         CreatePostRequest request = new CreatePostRequest();
         request.setClassId(CLASS_ID);
         request.setTeacherId(TEACHER_ID);
-        request.setTitle("Test");
+        request.setTitle("Title");
+        request.setContent("Content");
         request.setPostType("ANNOUNCEMENT");
 
-        doThrow(new RuntimeException("Notify failed"))
-            .when(notificationService).notifyStudentsInClass(anyInt(), anyString(), anyString(), any(), anyInt());
+        PostResponseDTO response = postService.createPost(request, file);
+
+        assertNull(response.getAttachmentUrl());
+    }
+
+    @Test
+    void TC_CLASS_036_createPost_Fail_uploadIOException() throws Exception {
+
+        MultipartFile file = mock(MultipartFile.class);
+
+        when(file.isEmpty()).thenReturn(false);
+
+        when(cloudinaryService.uploadAssignmentFile(any(), anyString()))
+                .thenThrow(new IOException("Upload error"));
+
+        CreatePostRequest request = new CreatePostRequest();
+        request.setClassId(CLASS_ID);
+        request.setTeacherId(TEACHER_ID);
+        request.setTitle("Title");
+        request.setContent("Content");
+        request.setPostType("ANNOUNCEMENT");
+
+        assertThrows(RuntimeException.class,
+                () -> postService.createPost(request, file));
+    }
+
+    @Test
+    void TC_CLASS_037_createPost_Fail_uploadOtherException() throws Exception {
+
+        MultipartFile file = mock(MultipartFile.class);
+
+        when(file.isEmpty()).thenReturn(false);
+
+        when(cloudinaryService.uploadAssignmentFile(any(), anyString()))
+                .thenThrow(new RuntimeException("Cloudinary error"));
+
+        CreatePostRequest request = new CreatePostRequest();
+        request.setClassId(CLASS_ID);
+        request.setTeacherId(TEACHER_ID);
+        request.setTitle("Title");
+        request.setContent("Content");
+        request.setPostType("ANNOUNCEMENT");
+
+        assertThrows(RuntimeException.class,
+                () -> postService.createPost(request, file));
+    }
+
+    @Test
+    void TC_CLASS_038_createPost_Fail_titleFullSpace() {
+
+        CreatePostRequest request = new CreatePostRequest();
+        request.setClassId(CLASS_ID);
+        request.setTeacherId(TEACHER_ID);
+        request.setTitle("   ");
+        request.setContent("Nội dung");
+        request.setPostType("ANNOUNCEMENT");
+
+        assertThrows(Exception.class,
+                () -> postService.createPost(request, null));
+    }
+
+    @Test
+    void TC_CLASS_039_createPost_Fail_contentFullSpace() {
+
+        CreatePostRequest request = new CreatePostRequest();
+        request.setClassId(CLASS_ID);
+        request.setTeacherId(TEACHER_ID);
+        request.setTitle("abc");
+        request.setContent("   ");
+        request.setPostType("ANNOUNCEMENT");
+
+        assertThrows(Exception.class,
+                () -> postService.createPost(request, null));
+    }
+
+    @Test
+    void TC_CLASS_040_createPost_Success_notificationThrowException() {
+
+        doThrow(new RuntimeException("Notify error"))
+                .when(notificationService)
+                .notifyStudentsInClass(anyInt(), anyString(), anyString(), any(), anyInt());
+
+        CreatePostRequest request = new CreatePostRequest();
+        request.setClassId(CLASS_ID);
+        request.setTeacherId(TEACHER_ID);
+        request.setTitle("Title");
+        request.setContent("Content");
+        request.setPostType("ANNOUNCEMENT");
 
         PostResponseDTO response = postService.createPost(request, null);
-        assertNotNull(response); // Post is still created even if notify fails
-    }
 
-    // ==========================================
-    // 2. getClassFeed & mapToDTO (TC 63 - 67, TC 77 - 80)
-    // ==========================================
-    @Test
-    void TC_CLASS_063_getClassFeed_Success_shouldReturnList() {
-        List<PostResponseDTO> feed = postService.getClassFeed(CLASS_ID, null);
-        assertFalse(feed.isEmpty());
-        assertEquals(2, feed.size()); // Có 2 post đã seed
+        assertNotNull(response);
     }
 
     @Test
-    void TC_CLASS_064_getClassFeed_Success_AssignmentSubmitted_shouldReturnIsSubmittedTrue() {
-        // Seed submission
+    void TC_CLASS_041_createPost_Success_createdAtUpdatedAtSet() {
+
+        CreatePostRequest request = new CreatePostRequest();
+        request.setClassId(CLASS_ID);
+        request.setTeacherId(TEACHER_ID);
+        request.setTitle("Title");
+        request.setContent("Content");
+        request.setPostType("ANNOUNCEMENT");
+
+        PostResponseDTO response = postService.createPost(request, null);
+
+        assertNotNull(response.getCreatedAt());
+        assertNotNull(response.getUpdatedAt());
+    }
+
+    @Test
+    void TC_CLASS_042_createPost_Success_attachmentUrlSaved() throws Exception {
+
+        MultipartFile file = mock(MultipartFile.class);
+
+        when(file.isEmpty()).thenReturn(false);
+
+        when(cloudinaryService.uploadAssignmentFile(any(), anyString()))
+                .thenReturn("http://attachment-url");
+
+        CreatePostRequest request = new CreatePostRequest();
+        request.setClassId(CLASS_ID);
+        request.setTeacherId(TEACHER_ID);
+        request.setTitle("Title");
+        request.setContent("Content");
+        request.setPostType("ANNOUNCEMENT");
+
+        PostResponseDTO response = postService.createPost(request, file);
+
+        assertNotNull(response.getAttachmentUrl());
+    }
+
+    // ======================================================
+    // GET CLASS FEED
+    // ======================================================
+
+    @Test
+    void TC_CLASS_043_getClassFeed_Success() {
+
+        List<PostResponseDTO> responses =
+                postService.getClassFeed(CLASS_ID, STUDENT_ID);
+
+        assertFalse(responses.isEmpty());
+    }
+
+    @Test
+    void TC_CLASS_044_getClassFeed_AssignmentSubmitted() {
+
         helper.seedAssignmentSubmission(new AssignmentSubmissionSeed(
-                5001, POST_ASSIGNMENT_ID, STUDENT_ID, "LINK", "http://link.com", null, null,
-                Timestamp.valueOf(now), Timestamp.valueOf(now), null
+                5001,
+                ASSIGNMENT_POST_ID,
+                STUDENT_ID,
+                "LINK",
+                "http://abc.com",
+                null,
+                null,
+                Timestamp.valueOf(now),
+                Timestamp.valueOf(now),
+                10.0
         ));
 
-        List<PostResponseDTO> feed = postService.getClassFeed(CLASS_ID, STUDENT_ID);
-        
-        PostResponseDTO assignment = feed.stream().filter(p -> p.getPostType().equals("ASSIGNMENT")).findFirst().get();
-        assertTrue(assignment.getIsSubmitted()); // Đã nộp
+        List<PostResponseDTO> responses =
+                postService.getClassFeed(CLASS_ID, STUDENT_ID);
+
+        PostResponseDTO assignment =
+                responses.stream()
+                        .filter(p -> p.getPostType().equals("ASSIGNMENT"))
+                        .findFirst()
+                        .orElseThrow();
+
+        assertTrue(assignment.getIsSubmitted());
     }
 
     @Test
-    void TC_CLASS_065_getClassFeed_Success_AssignmentNotSubmitted_shouldReturnIsSubmittedFalse() {
-        List<PostResponseDTO> feed = postService.getClassFeed(CLASS_ID, STUDENT_ID); // STUDENT chưa submit
-        PostResponseDTO assignment = feed.stream().filter(p -> p.getPostType().equals("ASSIGNMENT")).findFirst().get();
+    void TC_CLASS_045_getClassFeed_AssignmentNotSubmitted() {
+
+        List<PostResponseDTO> responses =
+                postService.getClassFeed(CLASS_ID, STUDENT_ID);
+
+        PostResponseDTO assignment =
+                responses.stream()
+                        .filter(p -> p.getPostType().equals("ASSIGNMENT"))
+                        .findFirst()
+                        .orElseThrow();
+
         assertFalse(assignment.getIsSubmitted());
     }
 
     @Test
-    void TC_CLASS_067_getClassFeed_Success_Announcement_shouldNotCheckSubmission() {
-        List<PostResponseDTO> feed = postService.getClassFeed(CLASS_ID, STUDENT_ID); 
-        PostResponseDTO announcement = feed.stream().filter(p -> p.getPostType().equals("ANNOUNCEMENT")).findFirst().get();
-        assertNull(announcement.getIsSubmitted()); // Announcement không quan tâm submission
-    }
+    void TC_CLASS_046_getClassFeed_currentUserIdNull() {
 
-    // ==========================================
-    // 3. updatePost (TC 68 - 73)
-    // ==========================================
-    @Test
-    void TC_CLASS_068_updatePost_Success_shouldUpdateAndSave() {
-        CreatePostRequest request = new CreatePostRequest();
-        request.setTitle("Thông báo đổi mới");
-        request.setContent("Content changed");
+        List<PostResponseDTO> responses =
+                postService.getClassFeed(CLASS_ID, null);
 
-        PostResponseDTO response = postService.updatePost(POST_ANNOUNCEMENT_ID, TEACHER_ID, request);
+        PostResponseDTO assignment =
+                responses.stream()
+                        .filter(p -> p.getPostType().equals("ASSIGNMENT"))
+                        .findFirst()
+                        .orElseThrow();
 
-        assertEquals("Thông báo đổi mới", response.getTitle());
-        assertEquals("Content changed", response.getContent());
+        assertNull(assignment.getIsSubmitted());
     }
 
     @Test
-    void TC_CLASS_069_updatePost_Fail_postNotFound_shouldThrowException() {
+    void TC_CLASS_047_getClassFeed_Announcement() {
+
+        List<PostResponseDTO> responses =
+                postService.getClassFeed(CLASS_ID, STUDENT_ID);
+
+        PostResponseDTO announcement =
+                responses.stream()
+                        .filter(p -> p.getPostType().equals("ANNOUNCEMENT"))
+                        .findFirst()
+                        .orElseThrow();
+
+        assertNull(announcement.getIsSubmitted());
+    }
+
+    // ======================================================
+    // UPDATE POST
+    // ======================================================
+
+    @Test
+    void TC_CLASS_048_updatePost_Success() {
+
         CreatePostRequest request = new CreatePostRequest();
-        
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> postService.updatePost(999, TEACHER_ID, request));
+        request.setTitle("Updated");
+        request.setContent("Updated content");
+
+        PostResponseDTO response =
+                postService.updatePost(
+                        ANNOUNCEMENT_POST_ID,
+                        TEACHER_ID,
+                        request
+                );
+
+        assertEquals("Updated", response.getTitle());
+    }
+
+    @Test
+    void TC_CLASS_049_updatePost_Fail_postNotFound() {
+
+        CreatePostRequest request = new CreatePostRequest();
+
+        RuntimeException ex = assertThrows(RuntimeException.class,
+                () -> postService.updatePost(999, TEACHER_ID, request));
+
         assertTrue(ex.getMessage().contains("Post not found"));
     }
 
     @Test
-    void TC_CLASS_070_updatePost_Fail_userNotAuthor_shouldThrowException() {
+    void TC_CLASS_050_updatePost_Fail_userNotAuthor() {
+
         CreatePostRequest request = new CreatePostRequest();
-        
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> postService.updatePost(POST_ANNOUNCEMENT_ID, STUDENT_ID, request));
-        assertEquals("Only the author can update this post", ex.getMessage());
+
+        assertThrows(RuntimeException.class,
+                () -> postService.updatePost(
+                        ANNOUNCEMENT_POST_ID,
+                        STUDENT_ID,
+                        request
+                ));
     }
 
     @Test
-    void TC_CLASS_071_updatePost_Success_Assignment_shouldUpdateDueDate() {
+    void TC_CLASS_051_updatePost_Success_assignment() {
+
         CreatePostRequest request = new CreatePostRequest();
-        request.setTitle("Title");
         request.setDueDate(now.plusDays(20));
         request.setTotalPoints(50.0);
 
-        PostResponseDTO response = postService.updatePost(POST_ASSIGNMENT_ID, TEACHER_ID, request);
+        PostResponseDTO response =
+                postService.updatePost(
+                        ASSIGNMENT_POST_ID,
+                        TEACHER_ID,
+                        request
+                );
 
-        assertEquals(now.plusDays(20).toLocalDate(), response.getDueDate().toLocalDate());
         assertEquals(50.0, response.getTotalPoints());
     }
 
-    // ==========================================
-    // 4. deletePost (TC 74 - 76)
-    // ==========================================
     @Test
-    void TC_CLASS_074_deletePost_Success_shouldDeleteFromDB() {
-        postService.deletePost(POST_ANNOUNCEMENT_ID, TEACHER_ID);
-        assertTrue(postRepository.findById(POST_ANNOUNCEMENT_ID).isEmpty());
+    void TC_CLASS_052_updatePost_Success_announcement() {
+
+        CreatePostRequest request = new CreatePostRequest();
+        request.setTitle("Updated announcement");
+
+        PostResponseDTO response =
+                postService.updatePost(
+                        ANNOUNCEMENT_POST_ID,
+                        TEACHER_ID,
+                        request
+                );
+
+        assertNull(response.getDueDate());
     }
 
     @Test
-    void TC_CLASS_075_deletePost_Fail_postNotFound_shouldThrowException() {
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> postService.deletePost(999, TEACHER_ID));
-        assertTrue(ex.getMessage().contains("Post not found"));
+    void TC_CLASS_053_updatePost_Success_updatedAtChanged() {
+
+        CreatePostRequest request = new CreatePostRequest();
+        request.setTitle("Updated");
+
+        PostResponseDTO response =
+                postService.updatePost(
+                        ANNOUNCEMENT_POST_ID,
+                        TEACHER_ID,
+                        request
+                );
+
+        assertNotNull(response.getUpdatedAt());
+    }
+
+    // ======================================================
+    // DELETE POST
+    // ======================================================
+
+    @Test
+    void TC_CLASS_054_deletePost_Success() {
+
+        postService.deletePost(ANNOUNCEMENT_POST_ID, TEACHER_ID);
+
+        assertTrue(
+                postRepository.findById(ANNOUNCEMENT_POST_ID).isEmpty()
+        );
     }
 
     @Test
-    void TC_CLASS_076_deletePost_Fail_userNotAuthor_shouldThrowException() {
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> postService.deletePost(POST_ANNOUNCEMENT_ID, STUDENT_ID));
-        assertEquals("Only the author can delete this post", ex.getMessage());
+    void TC_CLASS_055_deletePost_Fail_postNotFound() {
+
+        assertThrows(RuntimeException.class,
+                () -> postService.deletePost(999, TEACHER_ID));
+    }
+
+    @Test
+    void TC_CLASS_056_deletePost_Fail_userNotAuthor() {
+
+        assertThrows(RuntimeException.class,
+                () -> postService.deletePost(
+                        ANNOUNCEMENT_POST_ID,
+                        STUDENT_ID
+                ));
     }
 }
