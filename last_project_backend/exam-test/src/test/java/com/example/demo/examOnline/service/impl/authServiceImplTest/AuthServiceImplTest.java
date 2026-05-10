@@ -10,6 +10,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+springframework.dao.DataIntegrityViolationException;
 import org.mockito.Mock;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
@@ -29,11 +30,7 @@ import com.example.demo.examOnline.service.NotificationService;
 import com.example.demo.examOnline.service.impl.AuthServiceImpl;
 import com.example.demo.examOnline.service.impl.JwtService;
 
-/**
- * Bộ Unit Test rà soát logic của AuthServiceImpl.
- * Chạy DataJpaTest để xác minh DB với Rollback, các dịch vụ khác được Mock.
- */
-@DataJpaTest(properties = {
++@DataJpaTest(properties = {
         "spring.datasource.url=jdbc:mysql://localhost:3306/online_exam_platform?useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true",
         "spring.datasource.username=root",
         "spring.datasource.password=dnp220598",
@@ -45,6 +42,7 @@ class AuthServiceImplTest {
 
     @Autowired
     private UserRepository userRepository;
+
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -64,6 +62,7 @@ class AuthServiceImplTest {
 
     @BeforeEach
     void setUp() {
+
         passwordEncoder = mock(PasswordEncoder.class);
         jwtService = mock(JwtService.class);
         authenticationManager = mock(AuthenticationManager.class);
@@ -74,6 +73,7 @@ class AuthServiceImplTest {
                 passwordEncoder,
                 jwtService,
                 authenticationManager,
+
                 notificationService
         );
 
