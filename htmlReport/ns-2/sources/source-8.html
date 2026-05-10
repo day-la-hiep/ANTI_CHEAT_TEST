@@ -1,0 +1,114 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > StudentClass</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">com.example.demo.examOnline.domain</a>
+</div>
+
+<h1>Coverage Summary for Class: StudentClass (com.example.demo.examOnline.domain)</h1>
+
+<table class="coverageStats">
+
+<tr>
+  <th class="name">Class</th>
+</tr>
+  <tr>
+    <td class="name">StudentClass$HibernateInstantiator</td>
+  </tr>
+  <tr>
+    <td class="name">StudentClass$HibernateProxy</td>
+  </tr>
+<tr>
+  <td class="name"><strong>Total</strong></td>
+</tr>
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package com.example.demo.examOnline.domain;
+&nbsp;
+&nbsp;import jakarta.persistence.*;
+&nbsp;import lombok.AllArgsConstructor;
+&nbsp;import lombok.Builder;
+&nbsp;import lombok.Getter;
+&nbsp;import lombok.NoArgsConstructor;
+&nbsp;import lombok.Setter;
+&nbsp;
+&nbsp;import java.time.LocalDateTime;
+&nbsp;
+&nbsp;import org.hibernate.annotations.OnDelete;
+&nbsp;import org.hibernate.annotations.OnDeleteAction;
+&nbsp;
+&nbsp;@Entity
+&nbsp;@Table(name = &quot;STUDENT_CLASSES&quot;)
+&nbsp;@Getter
+&nbsp;@Setter
+&nbsp;@NoArgsConstructor
+&nbsp;@AllArgsConstructor
+&nbsp;@Builder
+&nbsp;public class StudentClass {
+&nbsp;    @EmbeddedId
+&nbsp;    private StudentClassId id;
+&nbsp;
+&nbsp;    @ManyToOne
+&nbsp;    @MapsId(&quot;studentId&quot;)
+&nbsp;    @JoinColumn(name = &quot;student_id&quot;)
+&nbsp;    @OnDelete(action = OnDeleteAction.CASCADE)
+&nbsp;    private User student;
+&nbsp;
+&nbsp;    @ManyToOne
+&nbsp;    @MapsId(&quot;classId&quot;)
+&nbsp;    @JoinColumn(name = &quot;class_id&quot;)
+&nbsp;    @OnDelete(action = OnDeleteAction.CASCADE)
+&nbsp;    private Classes classEntity;
+&nbsp;
+&nbsp;    @Column(name = &quot;joined_at&quot;)
+&nbsp;    private LocalDateTime joinedAt;
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-05-10 14:55</div>
+</div>
+</body>
+</html>

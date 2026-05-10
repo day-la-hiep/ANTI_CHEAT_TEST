@@ -1,0 +1,147 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > ClassRepository</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">com.example.demo.examOnline.repository</a>
+</div>
+
+<h1>Coverage Summary for Class: ClassRepository (com.example.demo.examOnline.repository)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+</tr>
+<tr>
+  <td class="name">ClassRepository</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package com.example.demo.examOnline.repository;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;import java.util.Optional;
+&nbsp;
+&nbsp;import org.springframework.data.domain.Page;
+&nbsp;import org.springframework.data.domain.Pageable;
+&nbsp;import org.springframework.data.jpa.repository.JpaRepository;
+&nbsp;import org.springframework.data.jpa.repository.Modifying;
+&nbsp;import org.springframework.data.jpa.repository.Query;
+&nbsp;import org.springframework.data.repository.query.Param;
+&nbsp;import org.springframework.transaction.annotation.Transactional;
+&nbsp;
+&nbsp;import com.example.demo.examOnline.domain.Classes;
+&nbsp;import com.example.demo.examOnline.dto.response.ClassOptionResponse;
+&nbsp;import com.example.demo.examOnline.dto.response.ClassResponseDTO;
+&nbsp;import com.example.demo.examOnline.dto.response.UserResponseDTO;
+&nbsp;
+&nbsp;public interface ClassRepository extends JpaRepository&lt;Classes, Integer&gt; {
+&nbsp;
+&nbsp;        @Query(&quot;SELECT NEW com.example.demo.examOnline.dto.response.ClassResponseDTO(&quot; +
+&nbsp;                        &quot;c.classId, c.className, c.classCode, c.description, c.teacher.fullName, c.teacher.email, c.createdAt, null, &quot;
+&nbsp;                        +
+&nbsp;                        &quot;CAST(COUNT(sc) AS integer)) &quot; +
+&nbsp;                        &quot;FROM Classes c &quot; +
+&nbsp;                        &quot;LEFT JOIN c.studentClasses sc &quot; +
+&nbsp;                        &quot;WHERE c.classId = :classId &quot; +
+&nbsp;                        &quot;GROUP BY c.classId, c.className, c.classCode, c.description, c.teacher.fullName, c.teacher.email, c.createdAt&quot;)
+&nbsp;        ClassResponseDTO getClassInformationDetail(@Param(&quot;classId&quot;) Integer classId);
+&nbsp;
+&nbsp;        @Query(&quot;SELECT NEW com.example.demo.examOnline.dto.response.ClassResponseDTO(&quot; +
+&nbsp;                        &quot;c.classId, c.className, c.classCode, c.description, c.teacher.fullName, c.teacher.email, c.createdAt, null, null) &quot; +
+&nbsp;                        &quot;FROM Classes c &quot; +
+&nbsp;                        &quot;WHERE c.teacher.userId = :teacherId &quot; +
+&nbsp;                        &quot;AND ((:includeArchived = false AND c.isActive = true) OR (:includeArchived = true AND c.isActive = false))&quot;)
+&nbsp;        Page&lt;ClassResponseDTO&gt; findClassOfTeacher(@Param(&quot;teacherId&quot;) Integer teacherId, 
+&nbsp;                        @Param(&quot;includeArchived&quot;) Boolean includeArchived, Pageable pageable);
+&nbsp;
+&nbsp;        @Query(&quot;SELECT NEW com.example.demo.examOnline.dto.response.UserResponseDTO(&quot; +
+&nbsp;                        &quot;u.userId, u.email, u.fullName, u.phoneNumber) &quot; +
+&nbsp;                        &quot;FROM StudentClass sc JOIN sc.student u &quot; +
+&nbsp;                        &quot;WHERE sc.classEntity.classId = :classId&quot;)
+&nbsp;        Page&lt;UserResponseDTO&gt; findStudentOfClass(@Param(&quot;classId&quot;) Integer classId, Pageable pageable);
+&nbsp;
+&nbsp;        @Transactional
+&nbsp;        @Modifying
+&nbsp;        @Query(value = &quot;DELETE FROM student_classes WHERE class_id = :classId and student_id IN (:studentIds)&quot;, nativeQuery = true)
+&nbsp;        void deleteStudentFromClass(@Param(&quot;classId&quot;) Integer classId, @Param(&quot;studentIds&quot;) List&lt;Integer&gt; studentIds);
+&nbsp;
+&nbsp;        @Query(&quot;&quot;&quot;
+&nbsp;                        SELECT COUNT(c) &gt; 0
+&nbsp;                        FROM Classes c
+&nbsp;                        WHERE (:classCode IS NOT NULL AND c.classCode = :classCode)
+&nbsp;                        AND c.classId &lt;&gt; :classId
+&nbsp;                                &quot;&quot;&quot;)
+&nbsp;        Boolean checkClassCodeIsExist(@Param(&quot;classCode&quot;) String classCode,
+&nbsp;                        @Param(&quot;classId&quot;) Integer classId);
+&nbsp;
+&nbsp;        @Query(&quot;SELECT NEW com.example.demo.examOnline.dto.response.ClassResponseDTO(&quot; +
+&nbsp;                        &quot;c.classId, c.className, c.classCode, c.description, &quot; +
+&nbsp;                        &quot;c.teacher.fullName, c.teacher.email, c.createdAt) &quot; +
+&nbsp;                        &quot;FROM Classes c &quot; +
+&nbsp;                        &quot;WHERE ((:includeArchived = false AND c.isActive = true) OR (:includeArchived = true AND c.isActive = false))&quot;)
+&nbsp;        Page&lt;ClassResponseDTO&gt; getListClass(@Param(&quot;includeArchived&quot;) Boolean includeArchived, Pageable pageable);
+&nbsp;
+&nbsp;        @Transactional
+&nbsp;        @Modifying
+&nbsp;        @Query(&quot;DELETE FROM Classes c WHERE c.classId IN :classIds&quot;)
+&nbsp;        void deleteClass(@Param(&quot;classIds&quot;) List&lt;Integer&gt; classIds);
+&nbsp;
+&nbsp;        // Tìm lớp học theo mã lớp
+&nbsp;        Optional&lt;Classes&gt; findByClassCode(String classCode);
+&nbsp;
+&nbsp;        Optional&lt;Classes&gt; findByClassName(String className);
+&nbsp;
+&nbsp;        @Query(&quot;SELECT NEW com.example.demo.examOnline.dto.response.ClassOptionResponse(c.classId, c.className) &quot;
+&nbsp;                        + &quot;FROM Classes c WHERE c.teacher.userId = :teacherId AND c.isActive = true ORDER BY c.className ASC&quot;)
+&nbsp;        List&lt;ClassOptionResponse&gt; findClassOptionsByTeacherId(@Param(&quot;teacherId&quot;) Integer teacherId);
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-05-10 14:55</div>
+</div>
+</body>
+</html>

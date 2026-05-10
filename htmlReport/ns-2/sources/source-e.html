@@ -1,0 +1,144 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > Post</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">com.example.demo.examOnline.domain</a>
+</div>
+
+<h1>Coverage Summary for Class: Post (com.example.demo.examOnline.domain)</h1>
+
+<table class="coverageStats">
+
+<tr>
+  <th class="name">Class</th>
+</tr>
+  <tr>
+    <td class="name">Post$HibernateInstantiator</td>
+  </tr>
+  <tr>
+    <td class="name">Post$HibernateProxy</td>
+  </tr>
+<tr>
+  <td class="name"><strong>Total</strong></td>
+</tr>
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package com.example.demo.examOnline.domain;
+&nbsp;
+&nbsp;import jakarta.persistence.*;
+&nbsp;import lombok.AllArgsConstructor;
+&nbsp;import lombok.Builder;
+&nbsp;import lombok.Getter;
+&nbsp;import lombok.NoArgsConstructor;
+&nbsp;import lombok.Setter;
+&nbsp;
+&nbsp;import java.time.LocalDateTime;
+&nbsp;import java.util.List;
+&nbsp;
+&nbsp;import org.hibernate.annotations.OnDelete;
+&nbsp;import org.hibernate.annotations.OnDeleteAction;
+&nbsp;
+&nbsp;import com.example.demo.examOnline.domain.enums.PostType;
+&nbsp;
+&nbsp;@Entity
+&nbsp;@Table(name = &quot;POSTS&quot;)
+&nbsp;@Getter
+&nbsp;@Setter
+&nbsp;@NoArgsConstructor
+&nbsp;@AllArgsConstructor
+&nbsp;@Builder
+&nbsp;public class Post {
+&nbsp;    @Id
+&nbsp;    @GeneratedValue(strategy = GenerationType.IDENTITY)
+&nbsp;    private Integer postId;
+&nbsp;
+&nbsp;    @ManyToOne
+&nbsp;    @JoinColumn(name = &quot;class_id&quot;, nullable = false)
+&nbsp;    @OnDelete(action = OnDeleteAction.CASCADE)
+&nbsp;    private Classes classEntity;
+&nbsp;
+&nbsp;    @ManyToOne
+&nbsp;    @JoinColumn(name = &quot;teacher_id&quot;, nullable = false)
+&nbsp;    @OnDelete(action = OnDeleteAction.CASCADE)
+&nbsp;    private User teacher;
+&nbsp;
+&nbsp;    @Column(nullable = false, length = 500)
+&nbsp;    private String title;
+&nbsp;
+&nbsp;    @Column(columnDefinition = &quot;TEXT&quot;)
+&nbsp;    private String content;
+&nbsp;
+&nbsp;    @Enumerated(EnumType.STRING)
+&nbsp;    @Column(name = &quot;post_type&quot;, nullable = false)
+&nbsp;    private PostType postType;
+&nbsp;
+&nbsp;    @Column(name = &quot;due_date&quot;)
+&nbsp;    private LocalDateTime dueDate; // For assignments only
+&nbsp;
+&nbsp;    @Column(name = &quot;total_points&quot;)
+&nbsp;    private Double totalPoints; // For assignments only
+&nbsp;
+&nbsp;    @Column(name = &quot;attachment_url&quot;, length = 1000)
+&nbsp;    private String attachmentUrl; // Optional file attachment for assignments
+&nbsp;
+&nbsp;    @Column(name = &quot;created_at&quot;, nullable = false)
+&nbsp;    private LocalDateTime createdAt;
+&nbsp;
+&nbsp;    @Column(name = &quot;updated_at&quot;)
+&nbsp;    private LocalDateTime updatedAt;
+&nbsp;
+&nbsp;    @OneToMany(mappedBy = &quot;post&quot;, cascade = CascadeType.ALL, orphanRemoval = true)
+&nbsp;    private List&lt;Comment&gt; comments;
+&nbsp;
+&nbsp;    @OneToMany(mappedBy = &quot;assignment&quot;, cascade = CascadeType.ALL, orphanRemoval = true)
+&nbsp;    private List&lt;AssignmentSubmission&gt; submissions;
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-05-10 14:55</div>
+</div>
+</body>
+</html>

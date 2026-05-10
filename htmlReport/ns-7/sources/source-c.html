@@ -1,0 +1,122 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > UserRepository</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">com.example.demo.examOnline.repository</a>
+</div>
+
+<h1>Coverage Summary for Class: UserRepository (com.example.demo.examOnline.repository)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+</tr>
+<tr>
+  <td class="name">UserRepository</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package com.example.demo.examOnline.repository;
+&nbsp;
+&nbsp;import org.springframework.data.domain.Page;
+&nbsp;import org.springframework.data.domain.Pageable;
+&nbsp;import org.springframework.data.jpa.repository.JpaRepository;
+&nbsp;import org.springframework.data.jpa.repository.Modifying;
+&nbsp;import org.springframework.data.jpa.repository.Query;
+&nbsp;import org.springframework.data.repository.query.Param;
+&nbsp;import org.springframework.stereotype.Repository;
+&nbsp;import org.springframework.transaction.annotation.Transactional;
+&nbsp;
+&nbsp;import com.example.demo.examOnline.domain.User;
+&nbsp;import com.example.demo.examOnline.domain.enums.RoleName;
+&nbsp;import com.example.demo.examOnline.dto.response.TeacherResponse;
+&nbsp;import com.example.demo.examOnline.dto.response.UserResponseDTO;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;import java.util.Optional;
+&nbsp;
+&nbsp;@Repository
+&nbsp;public interface UserRepository extends JpaRepository&lt;User, Integer&gt; {
+&nbsp;    Optional&lt;User&gt; findByEmail(String email);
+&nbsp;
+&nbsp;    Optional&lt;User&gt; findByFullName(String fullName);
+&nbsp;
+&nbsp;    Optional&lt;User&gt; findByUserCode(String userCode);
+&nbsp;
+&nbsp;    @Query(&quot;SELECT COUNT(u) &gt; 0 FROM User u WHERE (:email IS NOT NULL AND u.email = :email) AND u.userId &lt;&gt; :userId&quot;)
+&nbsp;    Boolean checkEmailIsExist(@Param(&quot;userId&quot;) Integer userId, @Param(&quot;email&quot;) String email);
+&nbsp;
+&nbsp;    @Query(&quot;SELECT COUNT(u) &gt; 0 FROM User u WHERE (:email IS NOT NULL AND u.email = :email)&quot;)
+&nbsp;    Boolean checkMail( @Param(&quot;email&quot;) String email);
+&nbsp;
+&nbsp;    @Query(&quot;SELECT NEW com.example.demo.examOnline.dto.response.UserResponseDTO(&quot; +
+&nbsp;            &quot;u.userId, u.email, u.fullName, u.phoneNumber, u.roleName) &quot; +
+&nbsp;            &quot;FROM User u &quot; +
+&nbsp;            &quot;WHERE (:role IS NULL OR u.roleName = :role)&quot;)
+&nbsp;    Page&lt;UserResponseDTO&gt; findUserListWithRole(@Param(&quot;role&quot;) RoleName roleName, Pageable pageable);
+&nbsp;
+&nbsp;    
+&nbsp;
+&nbsp;
+&nbsp;    @Transactional
+&nbsp;    @Modifying
+&nbsp;    @Query(&quot;DELETE FROM User u WHERE u.userId IN :userIds&quot;)
+&nbsp;    void deleteUser(@Param(&quot;userIds&quot;) List&lt;Integer&gt; userIds);
+&nbsp;
+&nbsp;    @Query(&quot;SELECT NEW com.example.demo.examOnline.dto.response.TeacherResponse(&quot; +
+&nbsp;            &quot;u.userId, u.fullName) &quot; +
+&nbsp;            &quot;FROM User u &quot; +
+&nbsp;            &quot;WHERE u.roleName = TEACHER&quot;)
+&nbsp;    Page&lt;TeacherResponse&gt; getTeacherInformation( Pageable pageable);
+&nbsp;
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-05-10 14:55</div>
+</div>
+</body>
+</html>

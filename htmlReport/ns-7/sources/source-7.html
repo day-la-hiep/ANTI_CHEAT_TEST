@@ -1,0 +1,122 @@
+
+
+
+<!DOCTYPE html>
+<html id="htmlId">
+<head>
+  <meta http-equiv="Content-Type" content="text/html;charset=UTF-8"> 
+  <title>Coverage Report > QuestionRepository</title>
+  <style type="text/css">
+    @import "../../css/coverage.css";
+    @import "../../css/idea.min.css";
+  </style>
+  <script type="text/javascript" src="../../js/highlight.min.js"></script>
+  <script type="text/javascript" src="../../js/highlightjs-line-numbers.min.js"></script>
+</head>
+
+<body>
+<div class="content">
+<div class="breadCrumbs">
+Current scope:     <a href="../../index.html">all classes</a>
+    <span class="separator">|</span>
+    <a href="../index.html">com.example.demo.examOnline.repository</a>
+</div>
+
+<h1>Coverage Summary for Class: QuestionRepository (com.example.demo.examOnline.repository)</h1>
+
+<table class="coverageStats">
+<tr>
+  <th class="name">Class</th>
+</tr>
+<tr>
+  <td class="name">QuestionRepository</td>
+</tr>
+
+</table>
+
+<br/>
+<br/>
+
+
+<pre>
+<code class="sourceCode" id="sourceCode">&nbsp;package com.example.demo.examOnline.repository;
+&nbsp;
+&nbsp;import java.util.List;
+&nbsp;import java.util.Optional;
+&nbsp;
+&nbsp;import org.springframework.data.domain.Page;
+&nbsp;import org.springframework.data.domain.Pageable;
+&nbsp;import org.springframework.data.jpa.repository.EntityGraph;
+&nbsp;import org.springframework.data.jpa.repository.JpaRepository;
+&nbsp;import org.springframework.data.jpa.repository.Modifying;
+&nbsp;import org.springframework.data.jpa.repository.Query;
+&nbsp;import org.springframework.data.repository.query.Param;
+&nbsp;import org.springframework.transaction.annotation.Transactional;
+&nbsp;
+&nbsp;import com.example.demo.examOnline.domain.QuestionsBank;
+&nbsp;import com.example.demo.examOnline.domain.enums.DifficultyLevel;
+&nbsp;
+&nbsp;public interface QuestionRepository extends JpaRepository&lt;QuestionsBank, Integer&gt; {
+&nbsp;        boolean existsByQuestionText(String questionText);
+&nbsp;
+&nbsp;        @EntityGraph(attributePaths = { &quot;teacher&quot;, &quot;answers&quot; })
+&nbsp;        @Query(&quot;SELECT DISTINCT q FROM QuestionsBank q &quot; +
+&nbsp;                        &quot;LEFT JOIN q.teacher t &quot; +
+&nbsp;                        &quot;WHERE (:level IS NULL OR q.difficultyLevel = :level) &quot; +
+&nbsp;                        &quot;AND (:subject IS NULL OR q.subjectName = :subject) &quot; +
+&nbsp;                        &quot;AND (:teacherName IS NULL OR t.fullName = :teacherName)&quot;)
+&nbsp;        Page&lt;QuestionsBank&gt; findQuestionsByFiltersWithAnswers(@Param(&quot;level&quot;) DifficultyLevel level,
+&nbsp;                        @Param(&quot;subject&quot;) String subject,
+&nbsp;                        @Param(&quot;teacherName&quot;) String teacherName,
+&nbsp;                        Pageable pageable);
+&nbsp;
+&nbsp;        @Query(&quot;SELECT CASE WHEN COUNT(q) &gt; 0 THEN TRUE ELSE FALSE END &quot; +
+&nbsp;                        &quot;FROM QuestionsBank q &quot; +
+&nbsp;                        &quot;WHERE q.questionText = :questionText AND q.questionId &lt;&gt; :questionId&quot;)
+&nbsp;        boolean existsByQuestionTextAndNotId(@Param(&quot;questionText&quot;) String questionText,
+&nbsp;                        @Param(&quot;questionId&quot;) Integer questionId);
+&nbsp;
+&nbsp;        @Query(&quot;SELECT q FROM QuestionsBank q LEFT JOIN FETCH q.answers WHERE q.questionId = :questionId&quot;)
+&nbsp;        Optional&lt;QuestionsBank&gt; findByIdWithAnswers(@Param(&quot;questionId&quot;) Integer questionId);
+&nbsp;
+&nbsp;        @Modifying
+&nbsp;        @Transactional
+&nbsp;        @Query(&quot;DELETE FROM QuestionsBank q WHERE q.questionId IN :ids&quot;)
+&nbsp;        void deleteByIds(@Param(&quot;ids&quot;) List&lt;Integer&gt; ids);
+&nbsp;
+&nbsp;        @Query(&quot;&quot;&quot;
+&nbsp;                        SELECT q FROM QuestionsBank q
+&nbsp;                        WHERE q.difficultyLevel = :difficultyLevel
+&nbsp;                        ORDER BY function(&#39;RAND&#39;)
+&nbsp;                        &quot;&quot;&quot;)
+&nbsp;        List&lt;QuestionsBank&gt; findRandomQuestionsByDifficulty(
+&nbsp;                        @Param(&quot;difficultyLevel&quot;) DifficultyLevel difficultyLevel,
+&nbsp;                        Pageable pageable);
+&nbsp;}
+</code>
+</pre>
+</div>
+
+<script type="text/javascript">
+(function() {
+    var msie = false, msie9 = false;
+    /*@cc_on
+      msie = true;
+      @if (@_jscript_version >= 9)
+        msie9 = true;
+      @end
+    @*/
+
+    if (!msie || msie && msie9) {
+      hljs.highlightAll()
+      hljs.initLineNumbersOnLoad();
+    }
+})();
+</script>
+
+<div class="footer">
+    
+    <div style="float:right;">generated on 2026-05-10 14:55</div>
+</div>
+</body>
+</html>
