@@ -67,6 +67,7 @@ public class AssignmentSubmissionServiceImpl implements AssignmentSubmissionServ
                 .orElse(null);
 
         AssignmentSubmission submission;
+        // 
         if (existing != null) {
             // Update existing submission
             existing.setSubmissionType(type);
@@ -78,6 +79,7 @@ public class AssignmentSubmissionServiceImpl implements AssignmentSubmissionServ
                 existing.setFileName(null);
             } else {
                 // Upload file to Cloudinary
+                // trùng
                 try {
                     String folder = String.format("assignment-submissions/assignment-%d/student-%d", assignmentId,
                             studentId);
@@ -104,7 +106,8 @@ public class AssignmentSubmissionServiceImpl implements AssignmentSubmissionServ
                 builder.linkUrl(linkUrl);
             } else {
                 // Upload file to Cloudinary
-                try {
+                try {   
+                    // trùng
                     String folder = String.format("assignment-submissions/assignment-%d/student-%d", assignmentId,
                             studentId);
                     String fileUrl = cloudinaryService.uploadAssignmentFile(file, folder);

@@ -14,8 +14,6 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -32,26 +30,21 @@ import com.example.demo.examOnline.repository.ExamQuestionRepository;
 import com.example.demo.examOnline.repository.ExamRepository;
 import com.example.demo.examOnline.repository.QuestionRepository;
 import com.example.demo.examOnline.repository.StudentAnswerRepository;
+import com.example.demo.examOnline.repository.StudentClassRepository;
 import com.example.demo.examOnline.repository.StudentExamRepository;
 import com.example.demo.examOnline.repository.UserRepository;
 import com.example.demo.examOnline.service.ExamCacheService;
 import com.example.demo.examOnline.service.NotificationService;
 import com.example.demo.examOnline.service.impl.ExamServiceimpl;
 import com.example.demo.examOnline.service.impl.examServiceImplTest.ExamServiceTestHelper.ExamSeed;
+import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTest;
 
 /**
  * Bộ Unit Test rà soát logic lấy danh sách các đề thi cần thực hiện (Get List
  * Exam Requirement).
- * Dữ liệu thành công được seed trực tiếp vào MySQL thật qua JDBC/JPA, sau đó
- * rollback tự động sau mỗi test.
+ * Dữ liệu seed qua JDBC/JPA trên H2 in-memory; rollback sau mỗi test.
  */
-@DataJpaTest(properties = {
-                "spring.datasource.url=jdbc:mysql://localhost:3306/online_exam_platform?useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true",
-                "spring.datasource.username=root",
-                "spring.datasource.password=dnp220598",
-                "spring.jpa.hibernate.ddl-auto=update"
-})
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@IntegrationH2DataJpaTest
 @Transactional
 @SuppressWarnings("unchecked")
 @Import(ExamServiceTestHelper.class)
@@ -64,6 +57,7 @@ class ExamServiceimplGetListExamTest {
         private ExamServiceTestHelper helper;
 
         private final ClassRepository classRepository = mock(ClassRepository.class);
+        private final StudentClassRepository studentClassRepository = mock(StudentClassRepository.class);
         private final UserRepository userRepository = mock(UserRepository.class);
         private final QuestionRepository questionRepository = mock(QuestionRepository.class);
         private final ExamQuestionRepository examQuestionRepository = mock(ExamQuestionRepository.class);
@@ -79,7 +73,8 @@ class ExamServiceimplGetListExamTest {
 
         @BeforeEach
         void setUp() {
-                examService = new ExamServiceimpl(examRepository, classRepository, userRepository, questionRepository,
+                examService = new ExamServiceimpl(examRepository, classRepository, studentClassRepository,
+                                userRepository, questionRepository,
                                 examQuestionRepository, examCacheService, studentExamRepository,
                                 studentAnswerRepository,
                                 answerRepository, notificationService, redisTemplateForgotPassword);
@@ -356,8 +351,8 @@ class ExamServiceimplGetListExamTest {
 
 
         /*
-         * Tên Test: Lấy toàn bộ exam với các trạng thái làm bài
-         * Mục tiêu: Lấy toàn bộ exam bất kể studentExam status (SUBMITTED, GRADED, IN_PROGRESS, hoặc không có attempt).
+         * Tên Test: Lấy exam theo filter, loại trừ bài đã nộp/chấm
+         * Mục tiêu: getListExams loại exam nếu sinh viên đã có StudentExam SUBMITTED hoặc GRADED; giữ IN_PROGRESS và chưa có attempt.
          * Input:
          * studentId=620701, classId=720701, page=0, size=10.
          * DB:
@@ -369,7 +364,7 @@ class ExamServiceimplGetListExamTest {
          * StudentExam(studentId=620701, examId=920713, status=IN_PROGRESS, ...)
          * 
          * Output:
-         * [ExamResponse(examId=920711, ...), ExamResponse(examId=920712, ...), ExamResponse(examId=920713, ...), ExamResponse(examId=920714, ...)]
+         * [ExamResponse(examId=920713, ...), ExamResponse(examId=920714, ...)] — 920711/920712 bị loại vì đã SUBMITTED/GRADED
          */
         @Test
         void case6_getAllExamsWithVariousStatuses_shouldReturnAll() {
@@ -419,9 +414,9 @@ class ExamServiceimplGetListExamTest {
                 Page<ExamResponse> actual = examService.getListExam(new ExamFilterRequest(studentId, classId),
                                 PageRequest.of(0, 10));
 
-                // Expect all 4 exams regardless of status
-                assertEquals(4, actual.getTotalElements());
-                assertEquals(List.of(920711, 920712, 920713, 920714), actual.getContent().stream()
+                // Exams where student already SUBMITTED/GRADED are excluded by getListExams query
+                assertEquals(2, actual.getTotalElements());
+                assertEquals(List.of(920713, 920714), actual.getContent().stream()
                                 .map(ExamResponse::getExamId)
                                 .sorted()
                                 .toList());

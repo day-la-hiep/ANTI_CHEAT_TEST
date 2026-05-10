@@ -10,8 +10,6 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,28 +26,22 @@ import com.example.demo.examOnline.repository.ExamQuestionRepository;
 import com.example.demo.examOnline.repository.ExamRepository;
 import com.example.demo.examOnline.repository.QuestionRepository;
 import com.example.demo.examOnline.repository.StudentAnswerRepository;
+import com.example.demo.examOnline.repository.StudentClassRepository;
 import com.example.demo.examOnline.repository.StudentExamRepository;
 import com.example.demo.examOnline.repository.UserRepository;
 import com.example.demo.examOnline.service.ExamCacheService;
 import com.example.demo.examOnline.service.NotificationService;
 import com.example.demo.examOnline.service.impl.ExamServiceimpl;
 import com.example.demo.examOnline.configuration.RedisConfig;
+import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTestWithLocalRedis;
 
 /**
  * Bộ Unit Test rà soát logic ép nộp bài (Force Submit) khi sinh viên vi phạm
  * quy chế.
  * Đảm bảo điểm số được đưa về 0 và tất cả đáp án được đánh dấu là sai.
- * Sử dụng database thật qua JDBC và helper để seed dữ liệu.
+ * DB H2 in-memory; Redis localhost (cần Redis chạy nếu test dùng template thật).
  */
-@DataJpaTest(properties = {
-        "spring.datasource.url=jdbc:mysql://localhost:3306/online_exam_platform?useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true",
-        "spring.datasource.username=root",
-        "spring.datasource.password=dnp220598",
-        "spring.jpa.hibernate.ddl-auto=update",
-        "spring.data.redis.host=localhost",
-        "spring.data.redis.port=6379"
-})
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@IntegrationH2DataJpaTestWithLocalRedis
 @Import({ RedisConfig.class, ExamServiceTestHelper.class })
 @Transactional
 public class ExamServiceimplForceSubmitTest {
@@ -58,6 +50,8 @@ public class ExamServiceimplForceSubmitTest {
     private ExamRepository examRepository;
     @Autowired
     private ClassRepository classRepository;
+    @Autowired
+    private StudentClassRepository studentClassRepository;
     @Autowired
     private UserRepository userRepository;
     @Autowired
@@ -86,7 +80,7 @@ public class ExamServiceimplForceSubmitTest {
     void setUp() {
         notificationService = mock(NotificationService.class);
         examCacheService = mock(ExamCacheService.class);
-        examService = new ExamServiceimpl(examRepository, classRepository, userRepository, questionRepository,
+        examService = new ExamServiceimpl(examRepository, classRepository, studentClassRepository, userRepository, questionRepository,
                 examQuestionRepository, examCacheService, studentExamRepository, studentAnswerRepository,
                 answerRepository, notificationService, redisTemplate);
     }

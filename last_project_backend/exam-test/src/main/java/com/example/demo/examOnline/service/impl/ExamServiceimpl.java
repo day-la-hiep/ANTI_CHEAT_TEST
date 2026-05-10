@@ -41,6 +41,7 @@ import com.example.demo.examOnline.repository.ClassRepository;
 import com.example.demo.examOnline.repository.ExamQuestionRepository;
 import com.example.demo.examOnline.repository.ExamRepository;
 import com.example.demo.examOnline.repository.QuestionRepository;
+import com.example.demo.examOnline.repository.StudentClassRepository;
 import com.example.demo.examOnline.repository.UserRepository;
 import com.example.demo.examOnline.service.ExamCacheService;
 import com.example.demo.examOnline.service.ExamService;
@@ -52,6 +53,7 @@ import com.example.demo.examOnline.domain.StudentAnswer;
 import com.example.demo.examOnline.domain.Answer;
 import com.example.demo.examOnline.repository.AnswerRepository;
 import com.example.demo.examOnline.domain.enums.DifficultyLevel;
+import com.example.demo.examOnline.domain.enums.StudentExamStatus;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -63,6 +65,7 @@ import lombok.extern.slf4j.Slf4j;
 public class ExamServiceimpl implements ExamService {
         private final ExamRepository examRepository;
         private final ClassRepository classRepository;
+        private final StudentClassRepository studentClassRepository;
         private final UserRepository userRepository;
         private final QuestionRepository questionRepository;
         private final ExamQuestionRepository examQuestionRepository;
@@ -182,6 +185,7 @@ public class ExamServiceimpl implements ExamService {
                 log.info("Saving exam to database...");
                 try {
                         examRepository.save(exam);
+                        examRepository.flush();
                         log.info("Exam saved successfully: examId={}", exam.getExamId());
                 } catch (DataIntegrityViolationException e) {
                         log.error("Error saving exam: {}", e.getMessage(), e);
@@ -195,7 +199,6 @@ public class ExamServiceimpl implements ExamService {
                                 .toList();
 
                 examQuestionRepository.saveAll(examQuestions);
-                exam.setExamQuestions(examQuestions);
                 log.info("Saved {} exam questions", examQuestions.size());
 
                 log.info("Caching exam snapshot...");
@@ -267,7 +270,6 @@ public class ExamServiceimpl implements ExamService {
                                 .toList();
 
                 examQuestionRepository.saveAll(examQuestions);
-                exam.setExamQuestions(examQuestions);
 
                 examCacheService.evictExam(examId);
                 cacheExamSnapshot(exam, exam.getClassEntity(), exam.getTeacher(), questions);
@@ -357,6 +359,12 @@ public class ExamServiceimpl implements ExamService {
 
         @Override
         public Page<ExamResponse> getListExam(ExamFilterRequest request, Pageable pageable) {
+                if (request == null) {
+                        throw new IllegalArgumentException("request is required");
+                }
+                if (pageable == null) {
+                        throw new IllegalArgumentException("pageable is required");
+                }
                 log.info("getListExam called with classId={}, studentId={}", request.getClassId(),
                                 request.getStudentId());
                 LocalDateTime now = LocalDateTime.now();
@@ -371,6 +379,9 @@ public class ExamServiceimpl implements ExamService {
 
         @Override
         public ExamSnapshot getOrBuildExamSnapshot(Integer examId) {
+                if (examId == null) {
+                        throw new IllegalArgumentException("examId is Required");
+                }
                 ExamSnapshot fromCache = examCacheService.getExam(examId);
                 if (fromCache != null) {
                         return fromCache;
@@ -419,6 +430,19 @@ public class ExamServiceimpl implements ExamService {
 
         @Override
         public ExamPaperResponse getExamPaper(Integer examId, Integer studentId) {
+                if (examId == null) {
+                        throw new IllegalArgumentException("examId is required");
+                }
+                if (studentId == null) {
+                        throw new IllegalArgumentException("studentId is required");
+                }
+                Exam exam = examRepository.findById(examId)
+                                .orElseThrow(() -> new RuntimeException("Exam not found"));
+                Integer classId = exam.getClassEntity() != null ? exam.getClassEntity().getClassId() : null;
+                if (classId == null || studentClassRepository.findByStudentIdAndClassId(studentId, classId)
+                                .isEmpty()) {
+                        throw new RuntimeException("Student was not allowed to access the exam");
+                }
                 ExamSnapshot s = getOrBuildExamSnapshot(examId);
                 List<QuestionSnapshot> questions = new ArrayList<>(s.getQuestions());
                 
@@ -461,7 +485,27 @@ public class ExamServiceimpl implements ExamService {
 
         @Override
         public GradeExamResponse gradeExam(SubmitExamRequest request) {
+                if (request == null) {
+                        throw new IllegalArgumentException("request is required");
+                }
+                if (request.getExamId() == null) {
+                        throw new IllegalArgumentException("examId is required");
+                }
+                if (request.getStudentId() == null) {
+                        throw new IllegalArgumentException("studentId is required");
+                }
+                if (request.getAnswers() == null) {
+                        throw new IllegalArgumentException("answers list is required");
+                }
+                for (SubmitExamRequest.SubmitItem item : request.getAnswers()) {
+                        if (item == null || item.getQuestionId() == null) {
+                                throw new IllegalArgumentException("questionId in answers is required");
+                        }
+                }
                 ExamSnapshot s = getOrBuildExamSnapshot(request.getExamId());
+                studentExamRepository
+                                .findByStudentUserIdAndExamExamId(request.getStudentId(), request.getExamId())
+                                .orElseThrow(() -> new RuntimeException("Student exam not found"));
 
                 int total = s.getQuestions().size();
                 int correct = 0;
@@ -590,7 +634,19 @@ public class ExamServiceimpl implements ExamService {
 
         @Override
         public GradeExamResponse forceSubmitExam(ForceSubmitExamRequest request) {
+                if (request == null) {
+                        throw new IllegalArgumentException("request is null");
+                }
+                if (request.getExamId() == null) {
+                        throw new IllegalArgumentException("examId is null");
+                }
+                if (request.getStudentId() == null) {
+                        throw new IllegalArgumentException("studentId is null");
+                }
                 ExamSnapshot s = getOrBuildExamSnapshot(request.getExamId());
+                studentExamRepository
+                                .findByStudentUserIdAndExamExamId(request.getStudentId(), request.getExamId())
+                                .orElseThrow(() -> new RuntimeException("Student exam not found"));
 
                 int total = s.getQuestions().size();
                 int correct = 0; // Force 0 correct answers
@@ -633,30 +689,24 @@ public class ExamServiceimpl implements ExamService {
 
         @Override
         public void saveVideoUrl(Integer examId, Integer studentId, String videoUrl) {
+                if (examId == null) {
+                        throw new RuntimeException("examId is null");
+                }
+                if (studentId == null) {
+                        throw new RuntimeException("studentId is null");
+                }
+                if (videoUrl == null) {
+                        throw new RuntimeException("videoUrl is null");
+                }
+                if (videoUrl.isEmpty()) {
+                        throw new IllegalArgumentException("videoUrl is empty");
+                }
+                if (!videoUrl.startsWith("http://") && !videoUrl.startsWith("https://")) {
+                        throw new IllegalArgumentException("videoUrl is invalid");
+                }
                 StudentExam studentExam = studentExamRepository
                                 .findByStudentUserIdAndExamExamId(studentId, examId)
-                                .orElseGet(() -> {
-                                        Exam exam = examRepository.findById(examId)
-                                                        .orElseThrow(() -> new RuntimeException(
-                                                                        "Exam not found: " + examId));
-                                        User student = userRepository.findById(studentId)
-                                                        .orElseThrow(() -> new RuntimeException(
-                                                                        "Student not found: " + studentId));
-
-                                        com.example.demo.examOnline.domain.StudentExamId id = com.example.demo.examOnline.domain.StudentExamId
-                                                        .builder()
-                                                        .studentId(studentId)
-                                                        .examId(examId)
-                                                        .build();
-
-                                        return StudentExam.builder()
-                                                        .id(id)
-                                                        .exam(exam)
-                                                        .student(student)
-                                                        .startTime(LocalDateTime.now())
-                                                        .status(com.example.demo.examOnline.domain.enums.StudentExamStatus.IN_PROGRESS)
-                                                        .build();
-                                });
+                                .orElseThrow(() -> new RuntimeException("Student exam not found"));
 
                 studentExam.setVideoUrl(videoUrl);
                 // Update submitTime when video is uploaded (usually happens after exam
@@ -669,6 +719,9 @@ public class ExamServiceimpl implements ExamService {
 
         @Override
         public List<TestHistoryResponse> getTestHistory(Integer studentId) {
+                if (studentId == null) {
+                        throw new IllegalArgumentException("Student ID cannot be null");
+                }
                 List<com.example.demo.examOnline.domain.enums.StudentExamStatus> statuses = java.util.Arrays.asList(
                                 com.example.demo.examOnline.domain.enums.StudentExamStatus.SUBMITTED,
                                 com.example.demo.examOnline.domain.enums.StudentExamStatus.GRADED);
@@ -699,10 +752,20 @@ public class ExamServiceimpl implements ExamService {
 
         @Override
         public ExamResultDetailResponse getExamResultDetail(Integer examId, Integer studentId) {
-                ExamSnapshot examSnapshot = getOrBuildExamSnapshot(examId);
+                if (examId == null) {
+                        throw new RuntimeException("examId is null");
+                }
+                if (studentId == null) {
+                        throw new RuntimeException("studentId is null");
+                }
                 StudentExam studentExam = studentExamRepository
                                 .findByStudentUserIdAndExamExamId(studentId, examId)
                                 .orElseThrow(() -> new RuntimeException("Student exam not found"));
+                StudentExamStatus status = studentExam.getStatus();
+                if (status != StudentExamStatus.SUBMITTED && status != StudentExamStatus.GRADED) {
+                        throw new RuntimeException("Cannot view result: Exam has not been graded yet.");
+                }
+                ExamSnapshot examSnapshot = getOrBuildExamSnapshot(examId);
 
                 List<StudentAnswer> studentAnswers = studentAnswerRepository.findByStudentIdAndExamId(studentId,
                                 examId);

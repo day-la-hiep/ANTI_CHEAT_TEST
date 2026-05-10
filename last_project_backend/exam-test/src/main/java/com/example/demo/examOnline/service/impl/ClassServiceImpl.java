@@ -187,6 +187,10 @@ public class ClassServiceImpl implements ClassService {
             throw new RuntimeException("Người dùng này không phải giáo viên");
         }
 
+        if (request.getClassName() == null || request.getClassName().isBlank()) {
+            throw new RuntimeException("Tên lớp không được để trống");
+        }
+
         UUID generatedUuid = UUID.randomUUID();
         String uuidStr = generatedUuid.toString().replace("-", "").substring(0, 8);
 

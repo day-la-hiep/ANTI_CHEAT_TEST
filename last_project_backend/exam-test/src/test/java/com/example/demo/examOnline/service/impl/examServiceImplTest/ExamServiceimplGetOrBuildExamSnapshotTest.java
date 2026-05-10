@@ -15,8 +15,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.cache.CacheManager;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.serializer.JdkSerializationRedisSerializer;
@@ -35,12 +33,14 @@ import com.example.demo.examOnline.repository.ExamQuestionRepository;
 import com.example.demo.examOnline.repository.ExamRepository;
 import com.example.demo.examOnline.repository.QuestionRepository;
 import com.example.demo.examOnline.repository.StudentAnswerRepository;
+import com.example.demo.examOnline.repository.StudentClassRepository;
 import com.example.demo.examOnline.repository.StudentExamRepository;
 import com.example.demo.examOnline.repository.UserRepository;
 import com.example.demo.examOnline.service.ExamCacheService;
 import com.example.demo.examOnline.service.NotificationService;
 import com.example.demo.examOnline.service.impl.ExamCacheServiceImpl;
 import com.example.demo.examOnline.service.impl.ExamServiceimpl;
+import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTestWithLocalRedis;
 
 /**
  * Integration-style tests for building ExamSnapshot using real DB rows seeded
@@ -48,15 +48,7 @@ import com.example.demo.examOnline.service.impl.ExamServiceimpl;
  * Pattern follows the `getListExam` tests: seed via JDBC, run against
  * repositories/service, rollback after each test.
  */
-@DataJpaTest(properties = {
-        "spring.datasource.url=jdbc:mysql://localhost:3306/online_exam_platform?useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true",
-        "spring.datasource.username=root",
-        "spring.datasource.password=dnp220598",
-        "spring.jpa.hibernate.ddl-auto=update",
-        "spring.data.redis.host=localhost",
-        "spring.data.redis.port=6379"
-})
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@IntegrationH2DataJpaTestWithLocalRedis
 @Import({RedisConfig.class, ExamServiceTestHelper.class})
 @Transactional
 class ExamServiceimplGetOrBuildExamSnapshotTest {
@@ -75,6 +67,9 @@ class ExamServiceimplGetOrBuildExamSnapshotTest {
 
     @Autowired
     private ClassRepository classRepository;
+
+    @Autowired
+    private StudentClassRepository studentClassRepository;
 
     @Autowired
     private UserRepository userRepository;
@@ -113,7 +108,7 @@ class ExamServiceimplGetOrBuildExamSnapshotTest {
         studentAnswerRepository = mock(StudentAnswerRepository.class);
         notificationService = mock(NotificationService.class);
 
-        examService = new ExamServiceimpl(examRepository, classRepository, userRepository, questionRepository,
+        examService = new ExamServiceimpl(examRepository, classRepository, studentClassRepository, userRepository, questionRepository,
                 examQuestionRepository, examCacheService, studentExamRepository, studentAnswerRepository,
                 answerRepository, notificationService, redisTemplate);
     }

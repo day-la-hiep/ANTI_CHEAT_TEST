@@ -12,8 +12,6 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,21 +25,15 @@ import com.example.demo.examOnline.repository.UserRepository;
 import com.example.demo.examOnline.repository.ViolationLogRepository;
 import com.example.demo.examOnline.service.impl.ViolationLogServiceImpl;
 import com.example.demo.examOnline.service.impl.violationLogServiceImlTest.ViolationLogTestHelper.ExamSeed;
+import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTest;
 
 /**
  * Bộ Unit Test rà soát logic lấy danh sách vi phạm theo bài thi và sinh viên
  * (Get Violations By Exam And Student).
- * Dữ liệu thành công được seed trực tiếp vào MySQL thật qua JDBC/JPA, sau đó
- * rollback tự động sau mỗi test.
+ * Dữ liệu seed trên H2 in-memory; rollback sau mỗi test.
  */
 
-@DataJpaTest(properties = {
-                "spring.datasource.url=jdbc:mysql://localhost:3306/online_exam_platform?useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true",
-                "spring.datasource.username=root",
-                "spring.datasource.password=dnp220598",
-                "spring.jpa.hibernate.ddl-auto=update"
-})
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@IntegrationH2DataJpaTest
 @Transactional
 @Import(ViolationLogTestHelper.class)
 class ViolationLogServiceImplGetViolationsByExamAndStudentTest {

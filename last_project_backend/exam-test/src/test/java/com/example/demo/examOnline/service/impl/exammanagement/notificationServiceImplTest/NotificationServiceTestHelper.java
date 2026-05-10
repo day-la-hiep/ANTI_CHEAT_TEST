@@ -91,7 +91,7 @@ public final class NotificationServiceTestHelper {
     public void seedUser(UserSeed seed) {
         Objects.requireNonNull(seed, "seed is required");
         jdbcTemplate.update(
-                "INSERT INTO users (user_id, email, password_hash, full_name, phone_number, avatar_url, user_code, role_name, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE email = VALUES(email), password_hash = VALUES(password_hash), full_name = VALUES(full_name), phone_number = VALUES(phone_number), avatar_url = VALUES(avatar_url), user_code = VALUES(user_code), role_name = VALUES(role_name), is_active = VALUES(is_active), created_at = VALUES(created_at), updated_at = VALUES(updated_at)",
+                "MERGE INTO users (user_id, email, password_hash, full_name, phone_number, avatar_url, user_code, role_name, is_active, created_at, updated_at) KEY (user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 seed.userId(), seed.email(), seed.passwordHash(), seed.fullName(), seed.phoneNumber(), seed.avatarUrl(),
                 seed.userCode(), seed.roleName(), seed.isActive() ? 1 : 0, seed.createdAt(), seed.updatedAt());
     }
@@ -99,7 +99,7 @@ public final class NotificationServiceTestHelper {
     public void seedClass(ClassSeed seed) {
         Objects.requireNonNull(seed, "seed is required");
         jdbcTemplate.update(
-                "INSERT INTO classes (class_id, class_name, class_code, description, teacher_id, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE class_name = VALUES(class_name), class_code = VALUES(class_code), description = VALUES(description), teacher_id = VALUES(teacher_id), is_active = VALUES(is_active), created_at = VALUES(created_at), updated_at = VALUES(updated_at)",
+                "MERGE INTO classes (class_id, class_name, class_code, description, teacher_id, is_active, created_at, updated_at) KEY (class_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 seed.classId(), seed.className(), seed.classCode(), seed.description(), seed.teacherId(),
                 seed.isActive() ? 1 : 0, seed.createdAt(), seed.updatedAt());
     }
@@ -107,14 +107,14 @@ public final class NotificationServiceTestHelper {
     public void seedStudentClass(StudentClassSeed seed) {
         Objects.requireNonNull(seed, "seed is required");
         jdbcTemplate.update(
-                "INSERT INTO student_classes (student_id, class_id, joined_at) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE joined_at = VALUES(joined_at)",
+                "MERGE INTO student_classes (student_id, class_id, joined_at) KEY (student_id, class_id) VALUES (?, ?, ?)",
                 seed.studentId(), seed.classId(), seed.joinedAt());
     }
 
     public void seedNotification(NotificationSeed seed) {
         Objects.requireNonNull(seed, "seed is required");
         jdbcTemplate.update(
-                "INSERT INTO notifications (notification_id, title, message, notification_type, is_read, created_at, user_id, class_id, sender_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE title = VALUES(title), message = VALUES(message), notification_type = VALUES(notification_type), is_read = VALUES(is_read), created_at = VALUES(created_at), user_id = VALUES(user_id), class_id = VALUES(class_id), sender_id = VALUES(sender_id)",
+                "MERGE INTO notifications (notification_id, title, message, notification_type, is_read, created_at, user_id, class_id, sender_id) KEY (notification_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 seed.notificationId(), seed.title(), seed.message(), seed.notificationType(), seed.isRead() ? 1 : 0,
                 seed.createdAt(), seed.userId(), seed.classId(), seed.senderId());
     }
@@ -122,7 +122,7 @@ public final class NotificationServiceTestHelper {
     public void seedPost(PostSeed seed) {
         Objects.requireNonNull(seed, "seed is required");
         jdbcTemplate.update(
-                "INSERT INTO posts (post_id, class_id, teacher_id, title, content, post_type, due_date, total_points, attachment_url, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE class_id = VALUES(class_id), teacher_id = VALUES(teacher_id), title = VALUES(title), content = VALUES(content), post_type = VALUES(post_type), due_date = VALUES(due_date), total_points = VALUES(total_points), attachment_url = VALUES(attachment_url), created_at = VALUES(created_at), updated_at = VALUES(updated_at)",
+                "MERGE INTO posts (post_id, class_id, teacher_id, title, content, post_type, due_date, total_points, attachment_url, created_at, updated_at) KEY (post_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 seed.postId(), seed.classId(), seed.teacherId(), seed.title(), seed.content(), seed.postType(),
                 seed.dueDate(), seed.totalPoints(), seed.attachmentUrl(), seed.createdAt(), seed.updatedAt());
     }
@@ -130,7 +130,7 @@ public final class NotificationServiceTestHelper {
     public void seedAssignmentSubmission(AssignmentSubmissionSeed seed) {
         Objects.requireNonNull(seed, "seed is required");
         jdbcTemplate.update(
-                "INSERT INTO assignment_submissions (submission_id, assignment_id, student_id, submission_type, link_url, file_url, file_name, submitted_at, updated_at, earned_points) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE assignment_id = VALUES(assignment_id), student_id = VALUES(student_id), submission_type = VALUES(submission_type), link_url = VALUES(link_url), file_url = VALUES(file_url), file_name = VALUES(file_name), submitted_at = VALUES(submitted_at), updated_at = VALUES(updated_at), earned_points = VALUES(earned_points)",
+                "MERGE INTO assignment_submissions (submission_id, assignment_id, student_id, submission_type, link_url, file_url, file_name, submitted_at, updated_at, earned_points) KEY (submission_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 seed.submissionId(), seed.assignmentId(), seed.studentId(), seed.submissionType(),
                 seed.linkUrl(), seed.fileUrl(), seed.fileName(), seed.submittedAt(), seed.updatedAt(), seed.earnedPoints());
     }

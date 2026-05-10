@@ -13,8 +13,6 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +30,7 @@ import com.example.demo.examOnline.service.impl.violationLogServiceImlTest.Viola
 import com.example.demo.examOnline.service.impl.violationLogServiceImlTest.ViolationLogTestHelper.StudentExamSeed;
 import com.example.demo.examOnline.service.impl.violationLogServiceImlTest.ViolationLogTestHelper.UserSeed;
 import com.example.demo.examOnline.service.impl.violationLogServiceImlTest.ViolationLogTestHelper.ViolationLogSeed;
+import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTest;
 
 /**
  * Bộ test cho hàm getExamsByTeacher trong ViolationLogServiceImpl.
@@ -41,15 +40,9 @@ import com.example.demo.examOnline.service.impl.violationLogServiceImlTest.Viola
  * - Xác nhận số lượng student tham gia là distinct theo studentId.
  * - Xác nhận số lượng vi phạm được tổng hợp theo examId.
  *
- * Dữ liệu test dùng MySQL thật qua DataJpaTest và rollback sau mỗi test.
+ * DB H2 in-memory; rollback sau mỗi test.
  */
-@DataJpaTest(properties = {
-        "spring.datasource.url=jdbc:mysql://localhost:3306/online_exam_platform?useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true",
-        "spring.datasource.username=root",
-        "spring.datasource.password=dnp220598",
-        "spring.jpa.hibernate.ddl-auto=update"
-})
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@IntegrationH2DataJpaTest
 @Transactional
 @SuppressWarnings("null")
 @Import(ViolationLogTestHelper.class)

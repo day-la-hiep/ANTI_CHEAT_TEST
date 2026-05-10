@@ -61,7 +61,7 @@ public class QuestionServiceImpl implements QuestionService {
                 .createdAt(LocalDateTime.now())
                 .updatedAt(LocalDateTime.now())
                 .build();
-
+        // trung
         List<Answer> answers = new ArrayList<>();
 
         for (int i = 0; i < request.getAnswer().size(); i++) {
@@ -144,7 +144,7 @@ public class QuestionServiceImpl implements QuestionService {
         if (request.getAnswer() != null && !request.getAnswer().isEmpty()) {
             // Clear existing answers (orphanRemoval will delete from DB)
             questionsBank.getAnswers().clear();
-
+            // trung
             // Create and add new answers
             for (int i = 0; i < request.getAnswer().size(); i++) {
                 boolean isCorrect = (i == 0);

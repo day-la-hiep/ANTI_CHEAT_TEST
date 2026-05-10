@@ -85,6 +85,13 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public AuthResponse register(AuthRequest request) {
+        if (request.getAvatarUrl() != null && request.getAvatarUrl().isBlank()) {
+            throw new IllegalArgumentException("avatarUrl cannot be blank");
+        }
+        if (request.getPhoneNumber() != null && request.getPhoneNumber().isBlank()) {
+            throw new IllegalArgumentException("phoneNumber cannot be blank");
+        }
+
         UUID generatedUuid = UUID.randomUUID();
         String uuidStr = generatedUuid.toString().replace("-", "").substring(0, 8);
         uuidStr = "USER" + uuidStr;

@@ -44,6 +44,13 @@ public class PostServiceImpl implements PostService {
         User teacher = userRepository.findById(request.getTeacherId())
                 .orElseThrow(() -> new RuntimeException("Teacher not found: " + request.getTeacherId()));
 
+        if (request.getTitle() == null || request.getTitle().isBlank()) {
+            throw new IllegalArgumentException("Title is required");
+        }
+        if (request.getContent() == null || request.getContent().isBlank()) {
+            throw new IllegalArgumentException("Content is required");
+        }
+
         PostType postType = PostType.valueOf(request.getPostType());
 
         // Validate assignment fields

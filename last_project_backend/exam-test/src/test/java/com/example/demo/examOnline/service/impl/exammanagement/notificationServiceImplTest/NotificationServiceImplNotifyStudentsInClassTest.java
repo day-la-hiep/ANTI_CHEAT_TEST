@@ -13,8 +13,6 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.annotation.Propagation;
@@ -24,15 +22,9 @@ import com.example.demo.examOnline.domain.Notification;
 import com.example.demo.examOnline.domain.enums.NotificationType;
 import com.example.demo.examOnline.repository.NotificationRepository;
 import com.example.demo.examOnline.service.impl.NotificationServiceImpl;
+import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTestWithLazyLoadNoTrans;
 
-@DataJpaTest(properties = {
-        "spring.datasource.url=jdbc:mysql://localhost:3306/online_exam_platform?useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true",
-        "spring.datasource.username=root",
-        "spring.datasource.password=dnp220598",
-        "spring.jpa.hibernate.ddl-auto=update",
-        "spring.jpa.properties.hibernate.enable_lazy_load_no_trans=true"
-})
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@IntegrationH2DataJpaTestWithLazyLoadNoTrans
 @Import({ NotificationServiceImpl.class, NotificationServiceTestHelper.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)

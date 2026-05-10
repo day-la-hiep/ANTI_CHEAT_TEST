@@ -26,8 +26,6 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
@@ -43,20 +41,17 @@ import com.example.demo.examOnline.repository.ExamQuestionRepository;
 import com.example.demo.examOnline.repository.ExamRepository;
 import com.example.demo.examOnline.repository.QuestionRepository;
 import com.example.demo.examOnline.repository.StudentAnswerRepository;
+import com.example.demo.examOnline.repository.StudentClassRepository;
 import com.example.demo.examOnline.repository.StudentExamRepository;
 import com.example.demo.examOnline.repository.UserRepository;
 import com.example.demo.examOnline.service.ExamCacheService;
 import com.example.demo.examOnline.service.NotificationService;
 import com.example.demo.examOnline.service.impl.ExamServiceimpl;
+import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTest;
+
 import java.util.concurrent.TimeUnit;
 
-@DataJpaTest(properties = {
-        "spring.datasource.url=jdbc:mysql://localhost:3306/online_exam_platform?useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true",
-        "spring.datasource.username=root",
-        "spring.datasource.password=dnp220598",
-        "spring.jpa.hibernate.ddl-auto=update"
-})
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@IntegrationH2DataJpaTest
 @Import({ ExamServiceTestHelper.class })
 @Transactional
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -66,6 +61,8 @@ class ExamServiceimplCreateExamTest {
     private ExamRepository examRepository;
     @Autowired
     private ClassRepository classRepository;
+    @Autowired
+    private StudentClassRepository studentClassRepository;
     @Autowired
     private UserRepository userRepository;
     @Autowired
@@ -92,7 +89,7 @@ class ExamServiceimplCreateExamTest {
         notificationService = mock(NotificationService.class);
         redisTemplate = mock(RedisTemplate.class);
         examService = new ExamServiceimpl(
-                examRepository, classRepository, userRepository, questionRepository,
+                examRepository, classRepository, studentClassRepository, userRepository, questionRepository,
                 examQuestionRepository, examCacheService, studentExamRepository,
                 studentAnswerRepository, answerRepository, notificationService, redisTemplate);
     }
@@ -398,7 +395,7 @@ class ExamServiceimplCreateExamTest {
                 .when(valueOps).set(anyString(), any(), anyLong(), any(TimeUnit.class));
 
         ExamServiceimpl serviceWithFailingCache = new ExamServiceimpl(
-                examRepository, classRepository, userRepository, questionRepository,
+                examRepository, classRepository, studentClassRepository, userRepository, questionRepository,
                 examQuestionRepository, examCacheService, studentExamRepository,
                 studentAnswerRepository, answerRepository, notificationService, failingRedisTemplate);
 
