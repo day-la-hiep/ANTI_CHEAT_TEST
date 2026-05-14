@@ -79,6 +79,7 @@ class ExamServiceimplGetListExamTest {
         }
 
         /*
+         * ID: TC_LBT_01
          * Tên Test: Tìm kiếm chuẩn
          * Mục tiêu: Kiểm tra việc lấy đề thi trả về dữ liệu đúng với các trường được
          * map đầy đủ.
@@ -91,7 +92,7 @@ class ExamServiceimplGetListExamTest {
          * Exam(id=910101, examQuestions=[])
          * ExamQuestion(examId=910101, questionId=910101, ...)
          * 
-         * Output: 
+         * Output:
          * ExamResponse(examId=910101, questionId=[910101], ...)
          */
         @Test
@@ -118,7 +119,7 @@ class ExamServiceimplGetListExamTest {
                 assertEquals(1, actual.getContent().size());
 
                 ExamResponse response = actual.getContent().get(0);
-                
+
                 assertNotNull(response);
                 assertEquals(examId, response.getExamId());
                 assertEquals("Final", response.getExamName());
@@ -131,20 +132,22 @@ class ExamServiceimplGetListExamTest {
                 // questionId is not fetched by getListExams query, so it should be null
                 assertNull(response.getQuestionId());
 
-
         }
 
         /**
+         * ID: TC_LBT_03
          * Tên Test: Tìm exam theo studentId + classId với exam ngoài class
-         * Mục tiêu: Kiểm tra việc tìm kiếm exam khi có đủ thông tin studentId và classId,
+         * Mục tiêu: Kiểm tra việc tìm kiếm exam khi có đủ thông tin studentId và
+         * classId,
          * đồng thời verify rằng exam ngoài class của student sẽ KHÔNG được trả về.
          * Input: ExamFilterRequest(studentId=610102, classId=710102), Pageable(0, 10).
-         * DB: 
+         * DB:
          * Student 610102 thuộc Class 710102
          * Exam(id=910201, classId=710102, ...) - inside student's class
          * Exam(id=910202, classId=710199, ...) - outside student's class
-         * Output: 
-         * ExamResponse(examId=910201, classId=710102, ...) - only exam inside student's class is returned
+         * Output:
+         * ExamResponse(examId=910201, classId=710102, ...) - only exam inside student's
+         * class is returned
          */
         @Test
         void case2_findExamByStudentIdWithFullCombo_shouldReturnExam() {
@@ -155,12 +158,12 @@ class ExamServiceimplGetListExamTest {
                 int otherClassId = 710199;
                 int otherTeacherId = 810199;
                 LocalDateTime now = LocalDateTime.now();
-                
+
                 ExamFilterRequest request = new ExamFilterRequest(studentId, classId);
                 Pageable pageable = PageRequest.of(0, 10);
-                
+
                 helper.seedCoreData(teacherId, studentId, classId);
-                
+
                 // Exam inside student's class
                 helper.seedExam(new ExamSeed(examId, "Math Final", "Math", 60, 10.0,
                                 java.sql.Timestamp.valueOf(now.minusHours(1)),
@@ -168,7 +171,7 @@ class ExamServiceimplGetListExamTest {
                                 "PUBLISHED",
                                 java.sql.Timestamp.valueOf(now.minusDays(1)),
                                 java.sql.Timestamp.valueOf(now.minusHours(2)), classId, teacherId));
-                
+
                 // Exam outside student's class (should NOT be returned)
                 helper.seedUser(new ExamServiceTestHelper.UserSeed(
                                 otherTeacherId, "teacher-810199@example.com", "hash", "Teacher 810199",
@@ -195,6 +198,7 @@ class ExamServiceimplGetListExamTest {
         }
 
         /**
+         * ID: TC_LBT_04
          * Tên Test: Danh sách rỗng
          * Mục tiêu: Xử lý khi không có bài thi nào được tìm thấy.
          * Input: ExamFilterRequest(studentId=900301, classId=700301), Pageable(0, 10)
@@ -213,6 +217,7 @@ class ExamServiceimplGetListExamTest {
         }
 
         /*
+         * ID: TC_LBT_05
          * Tên Test: studentId null, classId có giá trị
          * Mục tiêu: Khi studentId null thì lấy toàn bộ exam theo classId.
          * Input:
@@ -222,7 +227,8 @@ class ExamServiceimplGetListExamTest {
          * Exam(id=920402, classId=720401, ...)
          * Exam(id=920499, classId=720499, ...)
          * Output:
-         * [ExamResponse(examId=920401, classId=720401, ...), ExamResponse(examId=920402, classId=720401, ...)]
+         * [ExamResponse(examId=920401, classId=720401, ...),
+         * ExamResponse(examId=920402, classId=720401, ...)]
          */
         @Test
         void case4_studentIdNull_classIdNotNull_shouldReturnAllByClassId() {
@@ -267,8 +273,10 @@ class ExamServiceimplGetListExamTest {
         }
 
         /*
+         * ID: TC_LBT_06
          * Tên Test: classId null, studentId có giá trị
-         * Mục tiêu: Khi classId null thì lấy exam theo toàn bộ class mà student thuộc về.
+         * Mục tiêu: Khi classId null thì lấy exam theo toàn bộ class mà student thuộc
+         * về.
          * Input:
          * studentId=620501, classId=null, page=0, size=10.
          * DB:
@@ -278,7 +286,8 @@ class ExamServiceimplGetListExamTest {
          * Exam[id=920501, classId=720501, teacherId=820501, ...]
          * Exam[id=920502, classId=720502, teacherId=820502, ...]
          * Output:
-         * [ExamResponse(examId=920501, classId=720501, ...), ExamResponse(examId=920502, classId=720502, ...)]
+         * [ExamResponse(examId=920501, classId=720501, ...),
+         * ExamResponse(examId=920502, classId=720502, ...)]
          */
         @Test
         void case5_studentIdNotNull_classIdNull_shouldReturnByStudentClassesOnly() {
@@ -347,10 +356,11 @@ class ExamServiceimplGetListExamTest {
                                 .toList());
         }
 
-
         /*
+         * ID: TC_LBT_07
          * Tên Test: Lấy exam theo filter, loại trừ bài đã nộp/chấm
-         * Mục tiêu: getListExams loại exam nếu sinh viên đã có StudentExam SUBMITTED hoặc GRADED; giữ IN_PROGRESS và chưa có attempt.
+         * Mục tiêu: getListExams loại exam nếu sinh viên đã có StudentExam SUBMITTED
+         * hoặc GRADED; giữ IN_PROGRESS và chưa có attempt.
          * Input:
          * studentId=620701, classId=720701, page=0, size=10.
          * DB:
@@ -362,7 +372,8 @@ class ExamServiceimplGetListExamTest {
          * StudentExam(studentId=620701, examId=920713, status=IN_PROGRESS, ...)
          * 
          * Output:
-         * [ExamResponse(examId=920713, ...), ExamResponse(examId=920714, ...)] — 920711/920712 bị loại vì đã SUBMITTED/GRADED
+         * [ExamResponse(examId=920713, ...), ExamResponse(examId=920714, ...)] —
+         * 920711/920712 bị loại vì đã SUBMITTED/GRADED
          */
         @Test
         void case6_getAllExamsWithVariousStatuses_shouldReturnAll() {
@@ -421,8 +432,10 @@ class ExamServiceimplGetListExamTest {
         }
 
         /*
+         * ID: TC_LBT_08
          * Tên Test: studentId và classId đều null
-         * Mục tiêu: Trả về toàn bộ exam đang active, không phụ thuộc student/class filter.
+         * Mục tiêu: Trả về toàn bộ exam đang active, không phụ thuộc student/class
+         * filter.
          * Input:
          * ExamFilterRequest(studentId=null, classId=null), Pageable(0, 10).
          * DB:
@@ -430,7 +443,8 @@ class ExamServiceimplGetListExamTest {
          * Exam(id=920802, classId=720802, teacherId=820802, ... active)
          * 
          * Output:
-         * [ExamResponse(examId=920801, classId=720801, teacherId=820801, ...), ExamResponse(examId=920802, classId=720802, teacherId=820802, ...)]
+         * [ExamResponse(examId=920801, classId=720801, teacherId=820801, ...),
+         * ExamResponse(examId=920802, classId=720802, teacherId=820802, ...)]
          * 
          */
         @Test
@@ -470,11 +484,12 @@ class ExamServiceimplGetListExamTest {
         }
 
         /**
+         * ID: TC_LBT_09
          * Tên Test: Request null
          * Mục tiêu: Validation đối tượng request không được null.
          * Input: request=null, Pageable(0, 10).
          * DB: không cần seed exam nào vào MySQL trước test.
-         * Output: IllegalArgumentException("request is required") 
+         * Output: IllegalArgumentException("request is required")
          */
         @Test
         void case8_nullRequest_shouldThrowException() {
@@ -487,6 +502,7 @@ class ExamServiceimplGetListExamTest {
         }
 
         /**
+         * ID: TC_LBT_10
          * Tên Test: Pageable null
          * Mục tiêu: Validation đối tượng phân trang không được null.
          * Input: ExamFilterRequest(studentId=1, classId=10), pageable=null.
@@ -504,8 +520,10 @@ class ExamServiceimplGetListExamTest {
         }
 
         /*
+         * ID: TC_LBT_11
          * Tên Test: Sắp xếp theo startTime gần nhất đến xa nhất
-         * Mục tiêu: Kiểm tra sort theo startTime DESC (gần nhất = mới nhất, xa nhất = lâu nhất).
+         * Mục tiêu: Kiểm tra sort theo startTime DESC (gần nhất = mới nhất, xa nhất =
+         * lâu nhất).
          * Input:
          * studentId=620901, classId=720901, page=0, size=10.
          * DB:
@@ -514,7 +532,9 @@ class ExamServiceimplGetListExamTest {
          * Exam(id=920903, classId=720901, teacherId=820901, startTime=now-1h)
          * 
          * Output:
-         * Output: [ExamResponse(examId=920903, startTime=now-1h), ExamResponse(examId=920902, startTime=now-5h), ExamResponse(examId=920901, startTime=now-10h)]
+         * Output: [ExamResponse(examId=920903, startTime=now-1h),
+         * ExamResponse(examId=920902, startTime=now-5h), ExamResponse(examId=920901,
+         * startTime=now-10h)]
          */
         @Test
         void case10_sortByStartTimeDescFromNearestToFarthest_shouldReturnOrderedByStartTimeDesc() {
@@ -544,7 +564,8 @@ class ExamServiceimplGetListExamTest {
                 Page<ExamResponse> actual = examService.getListExam(new ExamFilterRequest(studentId, classId),
                                 PageRequest.of(0, 10));
 
-                // When endTime is same, sort by startTime DESC (nearest first = most recent startTime)
+                // When endTime is same, sort by startTime DESC (nearest first = most recent
+                // startTime)
                 // Expected order: E3 (startTime now-1) → E2 (now-5) → E1 (now-10)
                 assertEquals(3, actual.getTotalElements());
                 assertEquals(List.of(920903, 920902, 920901), actual.getContent().stream()

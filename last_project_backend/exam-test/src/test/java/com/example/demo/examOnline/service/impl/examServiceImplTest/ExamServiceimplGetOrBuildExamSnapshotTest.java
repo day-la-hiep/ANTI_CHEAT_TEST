@@ -48,7 +48,7 @@ import com.example.demo.examOnline.testsupport.IntegrationDataJpaTestWithLocalRe
  * repositories/service, rollback after each test.
  */
 @IntegrationDataJpaTestWithLocalRedis
-@Import({RedisConfig.class, ExamServiceTestHelper.class})
+@Import({ RedisConfig.class, ExamServiceTestHelper.class })
 @Transactional
 class ExamServiceimplGetOrBuildExamSnapshotTest {
 
@@ -110,6 +110,7 @@ class ExamServiceimplGetOrBuildExamSnapshotTest {
     }
 
     /**
+     * ID: TC_LBT_12
      * Tên Test: ID đề thi bắt buộc
      * Mục tiêu: Validation mã đề thi là bắt buộc và không được null.
      * Input: examId=null.
@@ -117,16 +118,18 @@ class ExamServiceimplGetOrBuildExamSnapshotTest {
      */
     @Test
     void case0_examIdRequired_shouldThrowException() {
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> examService.getOrBuildExamSnapshot(null));
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                () -> examService.getOrBuildExamSnapshot(null));
         assertEquals("examId is Required", ex.getMessage());
     }
 
     /**
+     * ID: TC_LBT_13
      * Tên Test: Đề thi không tồn tại
      * Mục tiêu: Đảm bảo xử lý đúng khi mã đề thi không tồn tại trong hệ thống, cả
      * cache và database. *
      * Input: examId = 999.
-     * Output: IllegalArgumentException("Exam not found: 999") 
+     * Output: IllegalArgumentException("Exam not found: 999")
      */
     @Test
     void case1_examIdNotFound_shouldThrowException() {
@@ -141,6 +144,7 @@ class ExamServiceimplGetOrBuildExamSnapshotTest {
     }
 
     /**
+     * ID: TC_LBT_14
      * Tên Test: Tạo Snapshot mới (Cache Miss)
      * Mục tiêu:
      * - Kiểm tra khi cache miss, hệ thống sẽ truy xuất database, tạo snapshot, và
@@ -150,12 +154,16 @@ class ExamServiceimplGetOrBuildExamSnapshotTest {
      * Input:
      * - examId=1 (đề thi tồn tại với dữ liệu đầy đủ).
      * - DB:
-     * Exam {examId=920101, examName="Final Exam", classEntity(Classes{classId=720101, ...},
+     * Exam {examId=920101, examName="Final Exam",
+     * classEntity(Classes{classId=720101, ...},
      * QuestionsBank {questionId=11011,...,}
-     * Answers {answerId=101, isCorrect=true,...}, {answerId=102, isCorrect=false,...}
+     * Answers {answerId=101, isCorrect=true,...}, {answerId=102,
+     * isCorrect=false,...}
      * ExamQuestion {examId=920101, questionId=11011}
-     * Output: 
-     * ExamSnapshot(examId=920101, questions=[QuestionSnapshot(questionId=11011,..., answers=[AnswerSnapshot(answerId=101,..., isCorrect=true), AnswerSnapshot(answerId=102,..., isCorrect=false)])], ...)
+     * Output:
+     * ExamSnapshot(examId=920101, questions=[QuestionSnapshot(questionId=11011,...,
+     * answers=[AnswerSnapshot(answerId=101,..., isCorrect=true),
+     * AnswerSnapshot(answerId=102,..., isCorrect=false)])], ...)
      */
     @Test
     void case2_cacheMiss_shouldBuildSnapshotSuccessfully() {
@@ -166,10 +174,10 @@ class ExamServiceimplGetOrBuildExamSnapshotTest {
         // seed core data + one question with two answers and link to exam
         examServiceTestHelper.seedCoreData(teacherId, studentId, classId);
         examServiceTestHelper.seedExam(new ExamServiceTestHelper.ExamSeed(examId, "Final Exam", "Math", 60, 10.0,
-                        java.sql.Timestamp.valueOf(LocalDateTime.now().minusHours(1)),
-                        java.sql.Timestamp.valueOf(LocalDateTime.now().plusDays(1)), false, false, 1, "PUBLISHED",
-                        java.sql.Timestamp.valueOf(LocalDateTime.now().minusDays(1)),
-                        java.sql.Timestamp.valueOf(LocalDateTime.now().minusHours(2)), classId, teacherId));
+                java.sql.Timestamp.valueOf(LocalDateTime.now().minusHours(1)),
+                java.sql.Timestamp.valueOf(LocalDateTime.now().plusDays(1)), false, false, 1, "PUBLISHED",
+                java.sql.Timestamp.valueOf(LocalDateTime.now().minusDays(1)),
+                java.sql.Timestamp.valueOf(LocalDateTime.now().minusHours(2)), classId, teacherId));
         examServiceTestHelper.seedQuestionWithAnswers(examId, 11011,
                 "What is 2 + 2?", QuestionType.MULTIPLE_CHOICE, DifficultyLevel.HARD, teacherId,
                 List.of("4", "3"), List.of(true, false));
@@ -206,14 +214,15 @@ class ExamServiceimplGetOrBuildExamSnapshotTest {
         assertTrue(aSnapshot.isCorrect());
 
         var wrongAnswerSnapshot = qSnapshot.getAnswers().stream()
-            .filter(a -> a.getAnswerText().equals("3"))
-            .findFirst()
-            .orElse(null);
+                .filter(a -> a.getAnswerText().equals("3"))
+                .findFirst()
+                .orElse(null);
         assertNotNull(wrongAnswerSnapshot);
         assertFalse(wrongAnswerSnapshot.isCorrect());
     }
 
     /**
+     * ID: TC_LBT_15
      * Tên Test: Snapshot 0 câu hỏi
      * Mục tiêu: Đảm bảo hệ thống có thể tạo snapshot cho đề thi mà không có câu hỏi
      * nào, và trả về danh sách câu hỏi rỗng thay vì null hoặc lỗi.
@@ -232,10 +241,10 @@ class ExamServiceimplGetOrBuildExamSnapshotTest {
         int teacherId = classId + 1;
         examServiceTestHelper.seedCoreData(teacherId, studentId, classId);
         examServiceTestHelper.seedExam(new ExamServiceTestHelper.ExamSeed(examId, "Final Exam", "Math", 60, 10.0,
-                        java.sql.Timestamp.valueOf(LocalDateTime.now().minusHours(1)),
-                        java.sql.Timestamp.valueOf(LocalDateTime.now().plusDays(1)), false, false, 1, "PUBLISHED",
-                        java.sql.Timestamp.valueOf(LocalDateTime.now().minusDays(1)),
-                        java.sql.Timestamp.valueOf(LocalDateTime.now().minusHours(2)), classId, teacherId));
+                java.sql.Timestamp.valueOf(LocalDateTime.now().minusHours(1)),
+                java.sql.Timestamp.valueOf(LocalDateTime.now().plusDays(1)), false, false, 1, "PUBLISHED",
+                java.sql.Timestamp.valueOf(LocalDateTime.now().minusDays(1)),
+                java.sql.Timestamp.valueOf(LocalDateTime.now().minusHours(2)), classId, teacherId));
         redisTemplate.delete(EXAM_SNAPSHOT_KEY_PREFIX + examId);
 
         com.example.demo.examOnline.dto.cache.ExamSnapshot snapshot = examService.getOrBuildExamSnapshot(examId);
@@ -247,16 +256,22 @@ class ExamServiceimplGetOrBuildExamSnapshotTest {
     }
 
     /**
+     * ID: TC_LBT_16
      * Tên Test: Snapshot nhiều câu hỏi
      * Mục tiêu: Kiểm tra tạo snapshot đề nhiều câu hỏi
      * Input:
      * -examId = 920301 (đề thi tồn tại với 3 câu hỏi liên kết).
      * -DB:
      * Exam {examId=920301, ...}
-     * Questions {questionId=12011,...,}, {questionId=12012,...}, {questionId=12013,...,}
-     * ExamQuestion {examId=920301, questionId=12011}, {examId=920301, questionId=12012},{examId=920301, questionId=12013}
+     * Questions {questionId=12011,...,}, {questionId=12012,...},
+     * {questionId=12013,...,}
+     * ExamQuestion {examId=920301, questionId=12011}, {examId=920301,
+     * questionId=12012},{examId=920301, questionId=12013}
      * Output:
-     * ExamSnapshot(examId=920301, questions=[QuestionSnapshot(questionId=12011,...), QuestionSnapshot(questionId=12012,...), QuestionSnapshot(questionId=12013,...)], ...)
+     * ExamSnapshot(examId=920301,
+     * questions=[QuestionSnapshot(questionId=12011,...),
+     * QuestionSnapshot(questionId=12012,...),
+     * QuestionSnapshot(questionId=12013,...)], ...)
      */
     @Test
     void case4_cacheMiss_manyQuestions_shouldBuildSnapshotWithAllQuestions() {
@@ -266,10 +281,10 @@ class ExamServiceimplGetOrBuildExamSnapshotTest {
         int teacherId = classId + 1;
         examServiceTestHelper.seedCoreData(teacherId, studentId, classId);
         examServiceTestHelper.seedExam(new ExamServiceTestHelper.ExamSeed(examId, "Final Exam", "Math", 60, 10.0,
-                        java.sql.Timestamp.valueOf(LocalDateTime.now().minusHours(1)),
-                        java.sql.Timestamp.valueOf(LocalDateTime.now().plusDays(1)), false, false, 1, "PUBLISHED",
-                        java.sql.Timestamp.valueOf(LocalDateTime.now().minusDays(1)),
-                        java.sql.Timestamp.valueOf(LocalDateTime.now().minusHours(2)), classId, teacherId));
+                java.sql.Timestamp.valueOf(LocalDateTime.now().minusHours(1)),
+                java.sql.Timestamp.valueOf(LocalDateTime.now().plusDays(1)), false, false, 1, "PUBLISHED",
+                java.sql.Timestamp.valueOf(LocalDateTime.now().minusDays(1)),
+                java.sql.Timestamp.valueOf(LocalDateTime.now().minusHours(2)), classId, teacherId));
         examServiceTestHelper.seedQuestionWithAnswers(examId, 12011,
                 "What is 2 + 2?", QuestionType.MULTIPLE_CHOICE, DifficultyLevel.HARD, teacherId,
                 List.of("4", "3"), List.of(true, false));
@@ -310,17 +325,18 @@ class ExamServiceimplGetOrBuildExamSnapshotTest {
         assertEquals("5", q3.getAnswers().get(0).getAnswerText());
 
         assertTrue(snapshot.getQuestions().stream()
-            .flatMap(q -> q.getAnswers().stream())
-            .allMatch(a -> a.getAnswerId() != null));
+                .flatMap(q -> q.getAnswers().stream())
+                .allMatch(a -> a.getAnswerId() != null));
     }
 
-/*
-Tên Test: Cache Hit
-Mục tiêu: Đảm bảo khi có dữ liệu trong cache, hệ thống trả về dữ liệu từ
-cache
-Input: examId=930101, cache có ExamSnapshot với examId=930101.
-Output: ExamSnapshot{examId=930101,...}
-*/
+    /*
+     * ID: TC_LBT_17
+     * Tên Test: Cache Hit
+     * Mục tiêu: Đảm bảo khi có dữ liệu trong cache, hệ thống trả về dữ liệu từ
+     * cache
+     * Input: examId=930101, cache có ExamSnapshot với examId=930101.
+     * Output: ExamSnapshot{examId=930101,...}
+     */
 
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)

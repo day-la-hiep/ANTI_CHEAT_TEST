@@ -92,6 +92,7 @@ public class ExamServiceimplGetExamPaperTest {
         }
 
         /**
+         * ID: TC_LBT_18
          * Tên Test: examId null
          * Mục tiêu: Kiểm tra validation khi không truyền mã đề thi.
          * Input: examId = null.
@@ -105,6 +106,7 @@ public class ExamServiceimplGetExamPaperTest {
         }
 
         /**
+         * ID: TC_LBT_19
          * Tên Test: studentId null
          * Mục tiêu: Kiểm tra validation khi không truyền mã sinh viên.
          * Input: studentId = null.
@@ -118,6 +120,7 @@ public class ExamServiceimplGetExamPaperTest {
         }
 
         /**
+         * ID: TC_LBT_20
          * Tên Test: Đề có 1 câu hỏi
          * Mục tiêu: Kiểm tra lấy đề thi có số lượng câu hỏi tối thiểu (1 câu)
          * Input:
@@ -190,6 +193,7 @@ public class ExamServiceimplGetExamPaperTest {
         }
 
         /**
+         * ID: TC_LBT_21
          * Tên Test: Thứ tự gốc (Shuffle Off)
          * Mục tiêu: Kiểm tra hiển thị đúng theo cấu hình gốc khi shuffle=false
          * Input: examId=1002
@@ -245,6 +249,7 @@ public class ExamServiceimplGetExamPaperTest {
         }
 
         /**
+         * ID: TC_LBT_22
          * Tên Test: Chỉ trộn câu hỏi
          * Mục tiêu: Kiểm tra tính năng xáo trộn vị trí câu hỏi khi
          * shuffleQuestions=true
@@ -307,6 +312,7 @@ public class ExamServiceimplGetExamPaperTest {
         }
 
         /**
+         * ID: TC_LBT_23
          * Tên Test: Chỉ trộn đáp án
          * Mục tiêu: Kiểm tra giữ nguyên thứ tự câu hỏi, đáp án được trộn vị trí
          * Input: examId=1004
@@ -355,6 +361,7 @@ public class ExamServiceimplGetExamPaperTest {
         }
 
         /**
+         * ID: TC_LBT_24
          * Tên Test: Trộn toàn bộ đề (T/T)
          * Mục tiêu: Kiểm tra câu hỏi và đáp án đều được trộn vị trí
          * Input: examId=1005, Shuffle(Q=T, A=T), 3 questions
@@ -421,6 +428,7 @@ public class ExamServiceimplGetExamPaperTest {
         }
 
         /**
+         * ID: TC_LBT_25
          * Tên Test: Đề thi không tồn tại
          * Mục tiêu: Ngoại lệ khi truy cập ID bài thi không có trong hệ thống.
          * Input: examId = 9999 (không tồn tại trong DB)
@@ -433,6 +441,7 @@ public class ExamServiceimplGetExamPaperTest {
         }
 
         /**
+         * ID: TC_LBT_26
          * Tên Test: Sinh viên không thuộc lớp của đề thi
          * Mục tiêu: Chặn truy cập đề thi khi sinh viên không thuộc lớp đang sở hữu đề.
          * Input: studentId=1090, examId=1009

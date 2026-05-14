@@ -40,7 +40,7 @@ import com.example.demo.examOnline.testsupport.IntegrationDataJpaTestWithLocalRe
  * Sử dụng database thật qua JDBC và helper để seed dữ liệu.
  */
 @IntegrationDataJpaTestWithLocalRedis
-@Import({RedisConfig.class, ExamServiceTestHelper.class})
+@Import({ RedisConfig.class, ExamServiceTestHelper.class })
 @Transactional
 public class ExamServiceimplGradeTest {
 
@@ -74,11 +74,13 @@ public class ExamServiceimplGradeTest {
                 notificationService = mock(NotificationService.class);
                 examCacheService = mock(ExamCacheService.class);
                 examService = new ExamServiceimpl(examRepository, classRepository, userRepository, questionRepository,
-                        examQuestionRepository, examCacheService, studentExamRepository, studentAnswerRepository,
-                        answerRepository, notificationService, redisTemplate);
+                                examQuestionRepository, examCacheService, studentExamRepository,
+                                studentAnswerRepository,
+                                answerRepository, notificationService, redisTemplate);
         }
 
         /**
+         * ID: TC_LBT_27
          * Tên Test: Request null
          * Mục tiêu: Kiểm tra validation khi payload nộp bài bị null.
          * Input: request = null.
@@ -92,6 +94,7 @@ public class ExamServiceimplGradeTest {
         }
 
         /**
+         * ID: TC_LBT_28
          * Tên Test: examId null
          * Mục tiêu: Kiểm tra validation bắt buộc mã đề thi khi chấm bài.
          * Input: request.examId = null, studentId hợp lệ.
@@ -108,6 +111,7 @@ public class ExamServiceimplGradeTest {
         }
 
         /**
+         * ID: TC_LBT_29
          * Tên Test: studentId null
          * Mục tiêu: Kiểm tra validation bắt buộc mã sinh viên khi chấm bài.
          * Input: request.studentId = null, examId hợp lệ.
@@ -124,6 +128,7 @@ public class ExamServiceimplGradeTest {
         }
 
         /**
+         * ID: TC_LBT_30
          * Tên Test: Danh sách câu trả lời null
          * Mục tiêu: Đảm bảo hệ thống từ chối request không có danh sách trả lời.
          * Input: request.answers = null.
@@ -141,6 +146,7 @@ public class ExamServiceimplGradeTest {
         }
 
         /**
+         * ID: TC_LBT_31
          * Tên Test: questionId null trong item answers
          * Mục tiêu: Kiểm tra validation từng phần tử trong danh sách trả lời.
          * Input: answers chứa 1 item có questionId = null.
@@ -158,6 +164,7 @@ public class ExamServiceimplGradeTest {
         }
 
         /**
+         * ID: TC_LBT_32
          * Tên Test: Đề thi không tồn tại
          * Mục tiêu: Đảm bảo lỗi rõ ràng khi chấm điểm cho examId không có trong DB.
          * Input: examId = 9999, studentId hợp lệ, answers rỗng.
@@ -175,12 +182,14 @@ public class ExamServiceimplGradeTest {
         }
 
         /**
+         * ID: TC_LBT_33
          * Tên Test: Chưa có phiên thi của sinh viên
          * Mục tiêu: Đảm bảo không chấm điểm khi sinh viên chưa bắt đầu bài thi.
          * Input:
          * - examId=4201, studentId=4210, answers rỗng.
          * DB:
-         * - Không có bản ghi student_exam nào cho cặp examId=4201 và studentId=4210 (chưa bắt đầu thi).
+         * - Không có bản ghi student_exam nào cho cặp examId=4201 và studentId=4210
+         * (chưa bắt đầu thi).
          * Output:
          * - throw RuntimeException("Student exam not found").
          * - DB không phát sinh student_exam hoặc student_answers mới.
@@ -219,22 +228,28 @@ public class ExamServiceimplGradeTest {
         }
 
         /**
+         * ID: TC_LBT_34
          * Tên Test: Chấm bài thành công với đủ 3 trạng thái trả lời
-         * Mục tiêu: Kiểm tra luồng chấm điểm đầy đủ gồm câu đúng, câu sai và câu bỏ trống,
+         * Mục tiêu: Kiểm tra luồng chấm điểm đầy đủ gồm câu đúng, câu sai và câu bỏ
+         * trống,
          * đồng thời xác nhận dữ liệu kết quả được lưu vào DB.
          * Input:
          * - examId=4001, studentId=4010.
          * DB:
-         * Exam(examId=4001) 
+         * Exam(examId=4001)
          * ExamQuestion(examId=4001, questionId=4101) - Q1 correct answerId=41011
          * ExamQuestion(examId=4001, questionId=4102) - Q2 correct answerId=41021
          * ExamQuestion(examId=4001, questionId=4103) - Q3 correct answerId=41031
          * StudentExam(studentId=4010, examId=4001) - đã tồn tại (bắt buộc để chấm điểm)
-         * StudentAnswer(studentId=4010, examId=4001, questionId=4101, chosenAnswerId=41011) - trả lời đúng
-         * StudentAnswer(studentId=4010, examId=4001, questionId=4102, chosenAnswerId=41022) - trả lời sai
-         * StudentAnswer(studentId=4010, examId=4001, questionId=4103, chosenAnswerId=null) - bỏ trống
+         * StudentAnswer(studentId=4010, examId=4001, questionId=4101,
+         * chosenAnswerId=41011) - trả lời đúng
+         * StudentAnswer(studentId=4010, examId=4001, questionId=4102,
+         * chosenAnswerId=41022) - trả lời sai
+         * StudentAnswer(studentId=4010, examId=4001, questionId=4103,
+         * chosenAnswerId=null) - bỏ trống
          * Output:
-         * - GradeExamResponse(examId=4001, totalQuestions=3, correctAnswers=1, score=3.33, details=[...]).
+         * - GradeExamResponse(examId=4001, totalQuestions=3, correctAnswers=1,
+         * score=3.33, details=[...]).
          * - DB: student_exam chuyển SUBMITTED và lưu đủ 3 student_answers.
          */
         @Test
@@ -250,22 +265,22 @@ public class ExamServiceimplGradeTest {
                 LocalDateTime now = LocalDateTime.now();
                 examServiceTestHelper.seedCoreData(teacherId, studentId, classId);
                 examServiceTestHelper.seedExam(new ExamServiceTestHelper.ExamSeed(
-                        examId, "Grade Exam", "Math", 60, 10.0,
-                        Timestamp.valueOf(now.minusHours(1)), Timestamp.valueOf(now.plusDays(1)),
-                        false, false, 1, "PUBLISHED",
-                        Timestamp.valueOf(now.minusDays(1)), Timestamp.valueOf(now.minusHours(2)),
-                        classId, teacherId));
+                                examId, "Grade Exam", "Math", 60, 10.0,
+                                Timestamp.valueOf(now.minusHours(1)), Timestamp.valueOf(now.plusDays(1)),
+                                false, false, 1, "PUBLISHED",
+                                Timestamp.valueOf(now.minusDays(1)), Timestamp.valueOf(now.minusHours(2)),
+                                classId, teacherId));
 
                 // 3 questions to cover 3 answer types: correct / wrong / unanswered.
                 examServiceTestHelper.seedQuestionWithAnswers(examId, q1,
-                        "Q1", QuestionType.MULTIPLE_CHOICE, DifficultyLevel.EASY, teacherId,
-                        List.of("A", "B"), List.of(true, false));
+                                "Q1", QuestionType.MULTIPLE_CHOICE, DifficultyLevel.EASY, teacherId,
+                                List.of("A", "B"), List.of(true, false));
                 examServiceTestHelper.seedQuestionWithAnswers(examId, q2,
-                        "Q2", QuestionType.MULTIPLE_CHOICE, DifficultyLevel.MEDIUM, teacherId,
-                        List.of("X", "Y"), List.of(true, false));
+                                "Q2", QuestionType.MULTIPLE_CHOICE, DifficultyLevel.MEDIUM, teacherId,
+                                List.of("X", "Y"), List.of(true, false));
                 examServiceTestHelper.seedQuestionWithAnswers(examId, q3,
-                        "Q3", QuestionType.MULTIPLE_CHOICE, DifficultyLevel.HARD, teacherId,
-                        List.of("P", "Q"), List.of(true, false));
+                                "Q3", QuestionType.MULTIPLE_CHOICE, DifficultyLevel.HARD, teacherId,
+                                List.of("P", "Q"), List.of(true, false));
 
                 // Student must have started the exam (studentExam exists)
                 examServiceTestHelper.seedStudentExam(studentId, examId, null);
@@ -277,8 +292,8 @@ public class ExamServiceimplGradeTest {
                 request.setExamId(examId);
                 request.setStudentId(studentId);
                 request.setAnswers(List.of(
-                        new SubmitExamRequest.SubmitItem(q1, correctForQ1),
-                        new SubmitExamRequest.SubmitItem(q2, wrongForQ2)));
+                                new SubmitExamRequest.SubmitItem(q1, correctForQ1),
+                                new SubmitExamRequest.SubmitItem(q2, wrongForQ2)));
                 // Q3 is intentionally unanswered.
 
                 GradeExamResponse response = examService.gradeExam(request);
@@ -302,7 +317,7 @@ public class ExamServiceimplGradeTest {
                 assertEquals(3, savedAnswers.size());
 
                 Map<Integer, com.example.demo.examOnline.domain.StudentAnswer> byQuestionId = savedAnswers.stream()
-                        .collect(Collectors.toMap(a -> a.getQuestion().getQuestionId(), a -> a));
+                                .collect(Collectors.toMap(a -> a.getQuestion().getQuestionId(), a -> a));
 
                 // Q1 answered correctly
                 assertTrue(byQuestionId.containsKey(q1));
@@ -320,9 +335,8 @@ public class ExamServiceimplGradeTest {
                 assertTrue(Boolean.FALSE.equals(byQuestionId.get(q3).getIsCorrect()));
         }
 
-        
-
         /**
+         * ID: TC_LBT_35
          * Tên Test: Đề thi không có câu hỏi
          * Mục tiêu: Đảm bảo hệ thống chấm điểm an toàn khi đề thi rỗng và trả score=0.
          * Input:

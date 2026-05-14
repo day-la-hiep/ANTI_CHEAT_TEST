@@ -85,6 +85,7 @@ public class ExamServiceimplSaveVideoUrlTest {
         private final String VIDEO_URL = "http://cloudinary.com/video123";
 
         /**
+         * ID: TC_LBT_43
          * Tên Test: examId null
          * Mục tiêu: Kiểm tra validation khi thiếu mã đề thi.
          * Input: examId = null, studentId = 10, videoUrl = "http://cloudinary.com/video123".
@@ -98,6 +99,7 @@ public class ExamServiceimplSaveVideoUrlTest {
         }
 
         /**
+         * ID: TC_LBT_44
          * Tên Test: studentId null
          * Mục tiêu: Kiểm tra validation khi thiếu mã sinh viên.
          * Input: examId hợp lệ, studentId = null, videoUrl hợp lệ.
@@ -111,6 +113,7 @@ public class ExamServiceimplSaveVideoUrlTest {
         }
 
         /**
+         * ID: TC_LBT_45
          * Tên Test: videoUrl null
          * Mục tiêu: Kiểm tra validation khi thiếu URL video giám sát.
          * Input:
@@ -139,6 +142,7 @@ public class ExamServiceimplSaveVideoUrlTest {
         }
 
         /**
+         * ID: TC_LBT_46
          * Tên Test: videoUrl rỗng
          * Mục tiêu: Kiểm tra validation khi URL video là chuỗi rỗng.
          * Input:
@@ -168,6 +172,7 @@ public class ExamServiceimplSaveVideoUrlTest {
         }
 
         /**
+         * ID: TC_LBT_47
          * Tên Test: videoUrl không hợp lệ
          * Mục tiêu: Kiểm tra validation khi URL video sai định dạng.
          * Input:
@@ -197,6 +202,7 @@ public class ExamServiceimplSaveVideoUrlTest {
         }
 
         /**
+         * ID: TC_LBT_48
          * Tên Test: Lưu video URL thành công
          * Mục tiêu: Đảm bảo URL video được cập nhật đúng vào session thi hiện có.
          * Input: examId=6001, studentId=6010, videoUrl hợp lệ.
@@ -238,6 +244,7 @@ public class ExamServiceimplSaveVideoUrlTest {
         }
 
         /**
+         * ID: TC_LBT_49
          * Tên Test: Chưa có session thi thì không lưu video URL được
          * Mục tiêu: Chặn cập nhật video khi sinh viên chưa có student_exam.
          * Input:

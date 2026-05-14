@@ -48,51 +48,53 @@ import com.example.demo.examOnline.testsupport.IntegrationDataJpaTest;
 @Import(ViolationLogTestHelper.class)
 class ViolationLogServiceImplGetExamsByTeacherTest {
 
-    @Autowired
-    private ViolationLogRepository violationLogRepository;
-    @Autowired
-    private ExamRepository examRepository;
-    @Autowired
-    private UserRepository userRepository;
-    @Autowired
-    private StudentExamRepository studentExamRepository;
-    @Autowired
-    private StudentClassRepository studentClassRepository;
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
+        @Autowired
+        private ViolationLogRepository violationLogRepository;
+        @Autowired
+        private ExamRepository examRepository;
+        @Autowired
+        private UserRepository userRepository;
+        @Autowired
+        private StudentExamRepository studentExamRepository;
+        @Autowired
+        private StudentClassRepository studentClassRepository;
+        @Autowired
+        private JdbcTemplate jdbcTemplate;
 
-    private ViolationLogServiceImpl violationLogService;
-    private LocalDateTime fixedTime;
+        private ViolationLogServiceImpl violationLogService;
+        private LocalDateTime fixedTime;
 
-    @Autowired
-    private ViolationLogTestHelper helper;
+        @Autowired
+        private ViolationLogTestHelper helper;
 
-    @BeforeEach
-    void setUp() {
-        violationLogService = new ViolationLogServiceImpl(
-                violationLogRepository,
-                examRepository,
-                userRepository,
-                studentExamRepository,
-                studentClassRepository);
-        fixedTime = LocalDateTime.of(2025, 1, 1, 8, 0);
-    }
+        @BeforeEach
+        void setUp() {
+                violationLogService = new ViolationLogServiceImpl(
+                                violationLogRepository,
+                                examRepository,
+                                userRepository,
+                                studentExamRepository,
+                                studentClassRepository);
+                fixedTime = LocalDateTime.of(2025, 1, 1, 8, 0);
+        }
 
         /*
+         * ID: TC_LBT_79
          * Tên test: Case 1 - teacherId null
          * Mục tiêu: Kiểm tra xử lý input teacherId null.
          * Input: getExamsByTeacher(null).
          * DB seed: Không cần.
          * Output kỳ vọng: Throw IllegalArgumentException("teacherId is required").
          */
-    @Test
-    void case1_getExamsByTeacher_teacherIdNull_shouldThrowException() {
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-                () -> violationLogService.getExamsByTeacher(null));
-        assertEquals("teacherId is required", ex.getMessage());
-    }
+        @Test
+        void case1_getExamsByTeacher_teacherIdNull_shouldThrowException() {
+                IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+                                () -> violationLogService.getExamsByTeacher(null));
+                assertEquals("teacherId is required", ex.getMessage());
+        }
 
         /*
+         * ID: TC_LBT_80
          * Tên test: Case 2 - Giáo viên tồn tại nhưng chưa có bài thi
          * Mục tiêu: Trả về danh sách rỗng khi teacher chưa tạo exam nào.
          * Input: teacherId=1001
@@ -101,28 +103,29 @@ class ViolationLogServiceImplGetExamsByTeacherTest {
          * 
          * Output kỳ vọng: Danh sách kết quả rỗng.
          */
-    @Test
-    void case2_getExamsByTeacher_noExams_shouldReturnEmptyList() {
-        int teacherId = 1001;
-        helper.seedUser(new UserSeed(
-                teacherId,
-                "teacher-a@test.com",
-                "hash",
-                "Teacher A",
-                "0900000001",
-                null,
-                "T-1001",
-                "TEACHER",
-                true,
-                Timestamp.valueOf(fixedTime.minusDays(1)),
-                Timestamp.valueOf(fixedTime)));
+        @Test
+        void case2_getExamsByTeacher_noExams_shouldReturnEmptyList() {
+                int teacherId = 1001;
+                helper.seedUser(new UserSeed(
+                                teacherId,
+                                "teacher-a@test.com",
+                                "hash",
+                                "Teacher A",
+                                "0900000001",
+                                null,
+                                "T-1001",
+                                "TEACHER",
+                                true,
+                                Timestamp.valueOf(fixedTime.minusDays(1)),
+                                Timestamp.valueOf(fixedTime)));
 
-        List<TeacherExamResponse> result = violationLogService.getExamsByTeacher(teacherId);
+                List<TeacherExamResponse> result = violationLogService.getExamsByTeacher(teacherId);
 
-        assertTrue(result.isEmpty());
-    }
+                assertTrue(result.isEmpty());
+        }
 
         /*
+         * ID: TC_LBT_81
          * Tên test: Case 3 - Giáo viên không tồn tại
          * Mục tiêu: Kiểm tra teacherId không tồn tại thì trả về rỗng.
          * Input: teacherId=1999
@@ -130,7 +133,7 @@ class ViolationLogServiceImplGetExamsByTeacherTest {
          * DB seed: Không seed user có id=1999.
          * Output kỳ vọng: Danh sách kết quả rỗng.
          */
-    @Test
+        @Test
         void case3_getExamsByTeacher_teacherNotFound_shouldReturnEmptyList() {
                 int teacherIdNotExists = 1999;
 
@@ -140,6 +143,7 @@ class ViolationLogServiceImplGetExamsByTeacherTest {
         }
 
         /*
+         * ID: TC_LBT_82
          * Tên test: Case 4 - Một bài thi, nhiều học sinh, nhiều vi phạm
          * Mục tiêu:
          * - studentCount phải là số lượng học sinh distinct trong student_exams.
@@ -156,71 +160,75 @@ class ViolationLogServiceImplGetExamsByTeacherTest {
          */
         @Test
         void case4_getExamsByTeacher_oneExam_studentsWithDifferentAttempts_shouldCountDistinctStudents() {
-        int teacherId = 1101;
-        int classId = 1110;
-        int examId = 1100;
-        int studentAId = 1120;
-        int studentBId = 1121;
+                int teacherId = 1101;
+                int classId = 1110;
+                int examId = 1100;
+                int studentAId = 1120;
+                int studentBId = 1121;
 
-        helper.seedUser(new UserSeed(
-                teacherId, "teacher-1101@test.com", "hash", "Teacher A", "0900001101", null,
-                "T-1101", "TEACHER", true,
-                Timestamp.valueOf(fixedTime.minusDays(2)), Timestamp.valueOf(fixedTime.minusDays(1))));
-        helper.seedUser(new UserSeed(
-                studentAId, "student-a@test.com", "hash", "Student A", "0910001120", null,
-                "S-1120", "STUDENT", true,
-                Timestamp.valueOf(fixedTime.minusDays(2)), Timestamp.valueOf(fixedTime.minusDays(1))));
-        helper.seedUser(new UserSeed(
-                studentBId, "student-b@test.com", "hash", "Student B", "0910001121", null,
-                "S-1121", "STUDENT", true,
-                Timestamp.valueOf(fixedTime.minusDays(2)), Timestamp.valueOf(fixedTime.minusDays(1))));
+                helper.seedUser(new UserSeed(
+                                teacherId, "teacher-1101@test.com", "hash", "Teacher A", "0900001101", null,
+                                "T-1101", "TEACHER", true,
+                                Timestamp.valueOf(fixedTime.minusDays(2)), Timestamp.valueOf(fixedTime.minusDays(1))));
+                helper.seedUser(new UserSeed(
+                                studentAId, "student-a@test.com", "hash", "Student A", "0910001120", null,
+                                "S-1120", "STUDENT", true,
+                                Timestamp.valueOf(fixedTime.minusDays(2)), Timestamp.valueOf(fixedTime.minusDays(1))));
+                helper.seedUser(new UserSeed(
+                                studentBId, "student-b@test.com", "hash", "Student B", "0910001121", null,
+                                "S-1121", "STUDENT", true,
+                                Timestamp.valueOf(fixedTime.minusDays(2)), Timestamp.valueOf(fixedTime.minusDays(1))));
 
-        helper.seedClass(new ClassSeed(
-                classId, "Class A", "CLASS-A", "Class A", teacherId,
-                true, Timestamp.valueOf(fixedTime.minusDays(2)), Timestamp.valueOf(fixedTime.minusDays(1))));
+                helper.seedClass(new ClassSeed(
+                                classId, "Class A", "CLASS-A", "Class A", teacherId,
+                                true, Timestamp.valueOf(fixedTime.minusDays(2)),
+                                Timestamp.valueOf(fixedTime.minusDays(1))));
 
-        helper.seedExam(new ExamSeed(
-                examId, "Midterm", "Math", 60, 10.0,
-                Timestamp.valueOf(fixedTime.minusHours(1)), Timestamp.valueOf(fixedTime.plusDays(1)),
-                false, false, 1, "PUBLISHED",
-                Timestamp.valueOf(fixedTime), Timestamp.valueOf(fixedTime), classId, teacherId));
+                helper.seedExam(new ExamSeed(
+                                examId, "Midterm", "Math", 60, 10.0,
+                                Timestamp.valueOf(fixedTime.minusHours(1)), Timestamp.valueOf(fixedTime.plusDays(1)),
+                                false, false, 1, "PUBLISHED",
+                                Timestamp.valueOf(fixedTime), Timestamp.valueOf(fixedTime), classId, teacherId));
 
-        helper.seedStudentExam(new StudentExamSeed(
-                studentAId, examId, null,
-                Timestamp.valueOf(fixedTime.minusMinutes(30)), Timestamp.valueOf(fixedTime.plusMinutes(30))));
-        helper.seedStudentExam(new StudentExamSeed(
-                studentBId, examId, null,
-                Timestamp.valueOf(fixedTime.minusMinutes(20)), Timestamp.valueOf(fixedTime.plusMinutes(40))));
+                helper.seedStudentExam(new StudentExamSeed(
+                                studentAId, examId, null,
+                                Timestamp.valueOf(fixedTime.minusMinutes(30)),
+                                Timestamp.valueOf(fixedTime.plusMinutes(30))));
+                helper.seedStudentExam(new StudentExamSeed(
+                                studentBId, examId, null,
+                                Timestamp.valueOf(fixedTime.minusMinutes(20)),
+                                Timestamp.valueOf(fixedTime.plusMinutes(40))));
 
-        helper.seedViolationLog(new ViolationLogSeed(
-                5101, examId, studentAId, ViolationType.EYE_GAZE, "Violation 1", "S-1",
-                Timestamp.valueOf(fixedTime.plusMinutes(1))));
-        helper.seedViolationLog(new ViolationLogSeed(
-                5102, examId, studentBId, ViolationType.EYE_GAZE, "Violation 2", "S-1",
-                Timestamp.valueOf(fixedTime.plusMinutes(2))));
-        helper.seedViolationLog(new ViolationLogSeed(
-                5103, examId, studentBId, ViolationType.EYE_GAZE, "Violation 3", "S-1",
-                Timestamp.valueOf(fixedTime.plusMinutes(3))));
+                helper.seedViolationLog(new ViolationLogSeed(
+                                5101, examId, studentAId, ViolationType.EYE_GAZE, "Violation 1", "S-1",
+                                Timestamp.valueOf(fixedTime.plusMinutes(1))));
+                helper.seedViolationLog(new ViolationLogSeed(
+                                5102, examId, studentBId, ViolationType.EYE_GAZE, "Violation 2", "S-1",
+                                Timestamp.valueOf(fixedTime.plusMinutes(2))));
+                helper.seedViolationLog(new ViolationLogSeed(
+                                5103, examId, studentBId, ViolationType.EYE_GAZE, "Violation 3", "S-1",
+                                Timestamp.valueOf(fixedTime.plusMinutes(3))));
 
-        List<TeacherExamResponse> result = violationLogService.getExamsByTeacher(teacherId);
+                List<TeacherExamResponse> result = violationLogService.getExamsByTeacher(teacherId);
 
-        assertThat(result).hasSize(1);
-        TeacherExamResponse response = result.get(0);
+                assertThat(result).hasSize(1);
+                TeacherExamResponse response = result.get(0);
 
-        TeacherExamResponse expected = TeacherExamResponse.builder()
-                .examId(examId)
-                .examName("Midterm")
-                .subjectName("Math")
-                .className("Class A")
-                .createdAt(fixedTime)
-                .studentCount(2L)
-                .violationCount(3L)
-                .build();
+                TeacherExamResponse expected = TeacherExamResponse.builder()
+                                .examId(examId)
+                                .examName("Midterm")
+                                .subjectName("Math")
+                                .className("Class A")
+                                .createdAt(fixedTime)
+                                .studentCount(2L)
+                                .violationCount(3L)
+                                .build();
 
-        assertThat(response).usingRecursiveComparison().isEqualTo(expected);
-    }
+                assertThat(response).usingRecursiveComparison().isEqualTo(expected);
+        }
 
         /*
+         * ID: TC_LBT_83
          * Tên test: Case 5 - Nhiều bài thi của cùng giáo viên
          * Mục tiêu: Trả về đầy đủ danh sách exam theo teacherId.
          * Input: getExamsByTeacher(teacherId=1201).
@@ -229,53 +237,58 @@ class ViolationLogServiceImplGetExamsByTeacherTest {
          * - classes: classAId=1210, classBId=1211 thuộc teacherId=1201.
          * - exams: 1200, 1201, 1202 thuộc hai lớp trên.
          * Output kỳ vọng:
-         * [TeacherExamResponse(examId=1200,...), TeacherExamResponse(examId=1201,...), TeacherExamResponse(examId=1202,...)]
+         * [TeacherExamResponse(examId=1200,...), TeacherExamResponse(examId=1201,...),
+         * TeacherExamResponse(examId=1202,...)]
          */
-    @Test
+        @Test
         void case5_getExamsByTeacher_multipleExams_shouldReturnAllExams() {
-        int teacherId = 1201;
-        int classAId = 1210;
-        int classBId = 1211;
+                int teacherId = 1201;
+                int classAId = 1210;
+                int classBId = 1211;
 
-        helper.seedUser(new UserSeed(
-                teacherId, "teacher-1201@test.com", "hash", "Teacher B", "0900001201", null,
-                "T-1201", "TEACHER", true,
-                Timestamp.valueOf(fixedTime.minusDays(2)), Timestamp.valueOf(fixedTime.minusDays(1))));
+                helper.seedUser(new UserSeed(
+                                teacherId, "teacher-1201@test.com", "hash", "Teacher B", "0900001201", null,
+                                "T-1201", "TEACHER", true,
+                                Timestamp.valueOf(fixedTime.minusDays(2)), Timestamp.valueOf(fixedTime.minusDays(1))));
 
-        helper.seedClass(new ClassSeed(
-                classAId, "Class A", "CLASS-120A", "Class A", teacherId,
-                true, Timestamp.valueOf(fixedTime.minusDays(2)), Timestamp.valueOf(fixedTime.minusDays(1))));
-        helper.seedClass(new ClassSeed(
-                classBId, "Class B", "CLASS-120B", "Class B", teacherId,
-                true, Timestamp.valueOf(fixedTime.minusDays(2)), Timestamp.valueOf(fixedTime.minusDays(1))));
+                helper.seedClass(new ClassSeed(
+                                classAId, "Class A", "CLASS-120A", "Class A", teacherId,
+                                true, Timestamp.valueOf(fixedTime.minusDays(2)),
+                                Timestamp.valueOf(fixedTime.minusDays(1))));
+                helper.seedClass(new ClassSeed(
+                                classBId, "Class B", "CLASS-120B", "Class B", teacherId,
+                                true, Timestamp.valueOf(fixedTime.minusDays(2)),
+                                Timestamp.valueOf(fixedTime.minusDays(1))));
 
-        helper.seedExam(new ExamSeed(
-                1200, "Midterm", "Math", 60, 10.0,
-                Timestamp.valueOf(fixedTime.minusHours(1)), Timestamp.valueOf(fixedTime.plusDays(1)),
-                false, false, 1, "PUBLISHED",
-                Timestamp.valueOf(fixedTime), Timestamp.valueOf(fixedTime), classAId, teacherId));
-        helper.seedExam(new ExamSeed(
-                1201, "Final", "Physics", 60, 10.0,
-                Timestamp.valueOf(fixedTime.minusHours(1)), Timestamp.valueOf(fixedTime.plusDays(1)),
-                false, false, 1, "PUBLISHED",
-                Timestamp.valueOf(fixedTime.plusMinutes(1)), Timestamp.valueOf(fixedTime.plusMinutes(1)), classBId,
-                teacherId));
-        helper.seedExam(new ExamSeed(
-                1202, "Quiz", "Math", 60, 10.0,
-                Timestamp.valueOf(fixedTime.minusHours(1)), Timestamp.valueOf(fixedTime.plusDays(1)),
-                false, false, 1, "PUBLISHED",
-                Timestamp.valueOf(fixedTime.plusMinutes(2)), Timestamp.valueOf(fixedTime.plusMinutes(2)), classBId,
-                teacherId));
+                helper.seedExam(new ExamSeed(
+                                1200, "Midterm", "Math", 60, 10.0,
+                                Timestamp.valueOf(fixedTime.minusHours(1)), Timestamp.valueOf(fixedTime.plusDays(1)),
+                                false, false, 1, "PUBLISHED",
+                                Timestamp.valueOf(fixedTime), Timestamp.valueOf(fixedTime), classAId, teacherId));
+                helper.seedExam(new ExamSeed(
+                                1201, "Final", "Physics", 60, 10.0,
+                                Timestamp.valueOf(fixedTime.minusHours(1)), Timestamp.valueOf(fixedTime.plusDays(1)),
+                                false, false, 1, "PUBLISHED",
+                                Timestamp.valueOf(fixedTime.plusMinutes(1)),
+                                Timestamp.valueOf(fixedTime.plusMinutes(1)), classBId,
+                                teacherId));
+                helper.seedExam(new ExamSeed(
+                                1202, "Quiz", "Math", 60, 10.0,
+                                Timestamp.valueOf(fixedTime.minusHours(1)), Timestamp.valueOf(fixedTime.plusDays(1)),
+                                false, false, 1, "PUBLISHED",
+                                Timestamp.valueOf(fixedTime.plusMinutes(2)),
+                                Timestamp.valueOf(fixedTime.plusMinutes(2)), classBId,
+                                teacherId));
 
-        List<TeacherExamResponse> result = violationLogService.getExamsByTeacher(teacherId);
-        List<TeacherExamResponse> sorted = result.stream()
-                .sorted(Comparator.comparing(TeacherExamResponse::getExamId))
-                .toList();
+                List<TeacherExamResponse> result = violationLogService.getExamsByTeacher(teacherId);
+                List<TeacherExamResponse> sorted = result.stream()
+                                .sorted(Comparator.comparing(TeacherExamResponse::getExamId))
+                                .toList();
 
-        assertThat(sorted).hasSize(3);
-        assertThat(sorted).extracting(TeacherExamResponse::getExamId)
-                .containsExactly(1200, 1201, 1202);
-        assertThat(sorted).extracting(TeacherExamResponse::getClassName)
-                .containsExactly("Class A", "Class B", "Class B");
-    }
+                assertThat(sorted).hasSize(3);
+                assertThat(sorted).extracting(TeacherExamResponse::getExamId)
+                                .containsExactly(1200, 1201, 1202);
+                assertThat(sorted).extracting(TeacherExamResponse::getClassName)
+                                .containsExactly("Class A", "Class B", "Class B");
+        }
 }

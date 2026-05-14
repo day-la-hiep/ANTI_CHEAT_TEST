@@ -80,6 +80,7 @@ public class ExamServiceimplGetResultDetailTest {
         }
 
         /*
+         * ID: TC_LBT_56
          * Tên Test: examId null
          * Mục tiêu: Validate input khi examId không được truyền vào.
          * Input:
@@ -95,6 +96,7 @@ public class ExamServiceimplGetResultDetailTest {
         }
 
         /*
+         * ID: TC_LBT_57
          * Tên Test: studentId null
          * Mục tiêu: Validate input khi studentId không được truyền vào.
          * Input:
@@ -110,6 +112,7 @@ public class ExamServiceimplGetResultDetailTest {
         }
 
         /*
+         * ID: TC_LBT_58
          * Tên Test: Không tìm thấy student exam
          * Mục tiêu: Trả lỗi khi không tồn tại bản ghi làm bài của student với exam
          * tương ứng.
@@ -126,6 +129,7 @@ public class ExamServiceimplGetResultDetailTest {
         }
 
         /*
+         * ID: TC_LBT_59
          * Tên Test: Chưa nộp/chưa chấm bài
          * Mục tiêu: Chặn xem chi tiết khi bài thi chưa đạt trạng thái GRADED.
          * Input:
@@ -173,17 +177,20 @@ public class ExamServiceimplGetResultDetailTest {
         }
 
         /*
+         * ID: TC_LBT_60
          * Tên Test: Xem chi tiết kết quả đã chấm
          * Mục tiêu: Kiểm tra logic so khớp ID đáp án (chosenAnswerId và correctAnswerId
          * snapshot)
          * để xác định isCorrect.
          * Input:
          * examId=2002, studentId=2020
-         * DB: 
+         * DB:
          * StudentExam(studentId=2020, examId=2002, status=SUBMITTED)
          * Exam(examId=2002) có 3 câu hỏi
-         * StudentAnswer gồm 3 kiểu: 1 câu trả lời đúng, 1 câu trả lời sai, 1 câu không trả lời (chosenAnswerId=null).
-         * Output: ExamResultDetailResponse(examId=2002, score=1.0, totalQuestions=3, correctAnswers=1, questions=[...])
+         * StudentAnswer gồm 3 kiểu: 1 câu trả lời đúng, 1 câu trả lời sai, 1 câu không
+         * trả lời (chosenAnswerId=null).
+         * Output: ExamResultDetailResponse(examId=2002, score=1.0, totalQuestions=3,
+         * correctAnswers=1, questions=[...])
          */
         @Test
         void case5_viewResultDetail_shouldReturnCorrectScoring() {
@@ -278,15 +285,17 @@ public class ExamServiceimplGetResultDetailTest {
         }
 
         /*
+        * ID: TC_LBT_61
          * Tên Test: Xem chi tiết kết quả cho đề thi không có câu hỏi
          * Mục tiêu: Đảm bảo hệ thống vẫn trả về response hợp lệ khi đề thi rỗng.
          * Input:
          * studentId=3010, examId=3001
          * DB:
          * Exam(examId=3001) không có ExamQuestion tương ứng
-         * StudentExam(studentId=3010, examId=3001, status=SUBMITTED) 
+         * StudentExam(studentId=3010, examId=3001, status=SUBMITTED)
          * Output:
-         * ExamResultDetailResponse(examId=3001, score=0, totalQuestions=0, correctAnswers=0, questions=[])
+         * ExamResultDetailResponse(examId=3001, score=0, totalQuestions=0,
+         * correctAnswers=0, questions=[])
          */
         @Test
         void case6_viewResultDetail_examHasNoQuestions_shouldReturnEmptyQuestionList() {
@@ -328,16 +337,20 @@ public class ExamServiceimplGetResultDetailTest {
         }
 
         /*
+        * ID: TC_LBT_62
          * Tên Test: Xem chi tiết kết quả cho đề thi có 1 câu hỏi
          * Mục tiêu: Đảm bảo mapping đúng khi đề chỉ có duy nhất 1 câu.
          * Input:
          * Gọi examService.getExamResultDetail(examId=3002, studentId=3020).
          * DB:
-         * Exam(examId=3002) có 1 câu hỏi ExamQuestion(questionId=3201, correctAnswerId=3301)
+         * Exam(examId=3002) có 1 câu hỏi ExamQuestion(questionId=3201,
+         * correctAnswerId=3301)
          * StudentExam(studentId=3020, examId=3002, status=SUBMITTED)
-         * StudentAnswer(studentId=3020, examId=3002, questionId=3201, chosenAnswerId=3301, isCorrect=true)
+         * StudentAnswer(studentId=3020, examId=3002, questionId=3201,
+         * chosenAnswerId=3301, isCorrect=true)
          * Output:
-         * ExamResultDetailResponse(examId=3002, score=10.0, totalQuestions=1, correctAnswers=1)
+         * ExamResultDetailResponse(examId=3002, score=10.0, totalQuestions=1,
+         * correctAnswers=1)
          */
         @Test
         void case7_viewResultDetail_examHasOneQuestion_shouldReturnSingleQuestionDetail() {
