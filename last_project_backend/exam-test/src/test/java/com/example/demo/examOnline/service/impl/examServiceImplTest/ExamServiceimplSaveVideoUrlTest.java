@@ -22,22 +22,21 @@ import com.example.demo.examOnline.repository.ExamQuestionRepository;
 import com.example.demo.examOnline.repository.ExamRepository;
 import com.example.demo.examOnline.repository.QuestionRepository;
 import com.example.demo.examOnline.repository.StudentAnswerRepository;
-import com.example.demo.examOnline.repository.StudentClassRepository;
 import com.example.demo.examOnline.repository.StudentExamRepository;
 import com.example.demo.examOnline.repository.UserRepository;
 import com.example.demo.examOnline.service.ExamCacheService;
 import com.example.demo.examOnline.service.NotificationService;
 import com.example.demo.examOnline.service.impl.ExamServiceimpl;
 import com.example.demo.examOnline.configuration.RedisConfig;
-import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTestWithLocalRedis;
+import com.example.demo.examOnline.testsupport.IntegrationDataJpaTestWithLocalRedis;
 
 import java.util.List;
 
 /**
  * Bộ Unit Test rà soát tính toàn vẹn dữ liệu khi lưu URL Video giám sát.
- * DB H2; seed qua JDBC/helper.
+ * Sử dụng database thật qua JDBC và helper để seed dữ liệu.
  */
-@IntegrationH2DataJpaTestWithLocalRedis
+@IntegrationDataJpaTestWithLocalRedis
 @Import({RedisConfig.class, ExamServiceTestHelper.class})
 @Transactional
 public class ExamServiceimplSaveVideoUrlTest {
@@ -46,8 +45,6 @@ public class ExamServiceimplSaveVideoUrlTest {
         private ExamRepository examRepository;
         @Autowired
         private ClassRepository classRepository;
-        @Autowired
-        private StudentClassRepository studentClassRepository;
         @Autowired
         private UserRepository userRepository;
         @Autowired
@@ -77,8 +74,7 @@ public class ExamServiceimplSaveVideoUrlTest {
         void setUp() {
                 notificationService = mock(NotificationService.class);
                 examCacheService = mock(ExamCacheService.class);
-                examService = new ExamServiceimpl(examRepository, classRepository, studentClassRepository,
-                                userRepository, questionRepository,
+                examService = new ExamServiceimpl(examRepository, classRepository, userRepository, questionRepository,
                                 examQuestionRepository, examCacheService, studentExamRepository,
                                 studentAnswerRepository,
                                 answerRepository, notificationService, redisTemplate);
@@ -89,6 +85,7 @@ public class ExamServiceimplSaveVideoUrlTest {
         private final String VIDEO_URL = "http://cloudinary.com/video123";
 
         /**
+         * ID: TC_LBT_43
          * Tên Test: examId null
          * Mục tiêu: Kiểm tra validation khi thiếu mã đề thi.
          * Input: examId = null, studentId = 10, videoUrl = "http://cloudinary.com/video123".
@@ -102,6 +99,7 @@ public class ExamServiceimplSaveVideoUrlTest {
         }
 
         /**
+         * ID: TC_LBT_44
          * Tên Test: studentId null
          * Mục tiêu: Kiểm tra validation khi thiếu mã sinh viên.
          * Input: examId hợp lệ, studentId = null, videoUrl hợp lệ.
@@ -115,6 +113,7 @@ public class ExamServiceimplSaveVideoUrlTest {
         }
 
         /**
+         * ID: TC_LBT_45
          * Tên Test: videoUrl null
          * Mục tiêu: Kiểm tra validation khi thiếu URL video giám sát.
          * Input:
@@ -143,6 +142,7 @@ public class ExamServiceimplSaveVideoUrlTest {
         }
 
         /**
+         * ID: TC_LBT_46
          * Tên Test: videoUrl rỗng
          * Mục tiêu: Kiểm tra validation khi URL video là chuỗi rỗng.
          * Input:
@@ -172,6 +172,7 @@ public class ExamServiceimplSaveVideoUrlTest {
         }
 
         /**
+         * ID: TC_LBT_47
          * Tên Test: videoUrl không hợp lệ
          * Mục tiêu: Kiểm tra validation khi URL video sai định dạng.
          * Input:
@@ -201,6 +202,7 @@ public class ExamServiceimplSaveVideoUrlTest {
         }
 
         /**
+         * ID: TC_LBT_48
          * Tên Test: Lưu video URL thành công
          * Mục tiêu: Đảm bảo URL video được cập nhật đúng vào session thi hiện có.
          * Input: examId=6001, studentId=6010, videoUrl hợp lệ.
@@ -242,6 +244,7 @@ public class ExamServiceimplSaveVideoUrlTest {
         }
 
         /**
+         * ID: TC_LBT_49
          * Tên Test: Chưa có session thi thì không lưu video URL được
          * Mục tiêu: Chặn cập nhật video khi sinh viên chưa có student_exam.
          * Input:

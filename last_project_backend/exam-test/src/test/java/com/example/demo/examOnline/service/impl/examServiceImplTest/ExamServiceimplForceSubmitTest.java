@@ -33,7 +33,7 @@ import com.example.demo.examOnline.service.ExamCacheService;
 import com.example.demo.examOnline.service.NotificationService;
 import com.example.demo.examOnline.service.impl.ExamServiceimpl;
 import com.example.demo.examOnline.configuration.RedisConfig;
-import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTestWithLocalRedis;
+import com.example.demo.examOnline.testsupport.IntegrationDataJpaTestWithLocalRedis;
 
 /**
  * Bộ Unit Test rà soát logic ép nộp bài (Force Submit) khi sinh viên vi phạm
@@ -41,7 +41,7 @@ import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTestWithLocal
  * Đảm bảo điểm số được đưa về 0 và tất cả đáp án được đánh dấu là sai.
  * DB H2 in-memory; Redis localhost (cần Redis chạy nếu test dùng template thật).
  */
-@IntegrationH2DataJpaTestWithLocalRedis
+@IntegrationDataJpaTestWithLocalRedis
 @Import({ RedisConfig.class, ExamServiceTestHelper.class })
 @Transactional
 public class ExamServiceimplForceSubmitTest {
@@ -80,12 +80,13 @@ public class ExamServiceimplForceSubmitTest {
     void setUp() {
         notificationService = mock(NotificationService.class);
         examCacheService = mock(ExamCacheService.class);
-        examService = new ExamServiceimpl(examRepository, classRepository, studentClassRepository, userRepository, questionRepository,
+        examService = new ExamServiceimpl(examRepository, classRepository, userRepository, questionRepository,
                 examQuestionRepository, examCacheService, studentExamRepository, studentAnswerRepository,
                 answerRepository, notificationService, redisTemplate);
     }
 
     /**
+     * ID: TC_LBT_36
      * Tên Test: Yêu cầu null
      * Mục tiêu: Ngăn chặn khi nhận request rỗng.
      * Input: request = null.
@@ -99,6 +100,7 @@ public class ExamServiceimplForceSubmitTest {
     }
 
     /**
+     * ID: TC_LBT_37
      * Tên Test: Mã đề thi null
      * Mục tiêu: Validation mã đề thi trong request.
      * Input: examId = null, studentId=10.
@@ -115,6 +117,7 @@ public class ExamServiceimplForceSubmitTest {
     }
 
     /**
+     * ID: TC_LBT_38
      * Tên Test: Mã sinh viên null
      * Mục tiêu: Validation ID sinh viên trong request.
      * Input: examId=1, studentId = null.
@@ -131,6 +134,7 @@ public class ExamServiceimplForceSubmitTest {
     }
 
     /**
+     * ID: TC_LBT_39
      * Tên Test: Ép nộp thành công
      * Mục tiêu: Kiểm tra khi ép nộp, điểm được chốt 0 và tất cả câu trả lời mới
      * được tạo với sai.
@@ -202,6 +206,7 @@ public class ExamServiceimplForceSubmitTest {
     }
 
     /**
+     * ID: TC_LBT_40
      * Tên Test: Chưa có session thi thì không force submit được
      * Mục tiêu: Kiểm tra chặn force submit khi student chưa có session thi
      * Input:
@@ -247,6 +252,7 @@ public class ExamServiceimplForceSubmitTest {
     }
 
     /**
+     * ID: TC_LBT_41
      * Tên Test: Ép nộp với đủ 3 loại câu trả lời (đúng/sai/chưa trả lời)
      * Mục tiêu: Khi force submit, tất cả câu trả lời (kể cả đã chọn đúng) đều
      * bị đánh dấu sai và điểm về 0, bất kể tình trạng câu trả lời ban đầu.
@@ -370,6 +376,7 @@ public class ExamServiceimplForceSubmitTest {
     }
 
     /**
+     * ID: TC_LBT_42
      * Tên Test: Không tìm thấy bài thi theo examId
      * Mục tiêu: Force submit phải báo lỗi khi examId không tồn tại.
      * Input: examId = 999999, studentId = 3010.

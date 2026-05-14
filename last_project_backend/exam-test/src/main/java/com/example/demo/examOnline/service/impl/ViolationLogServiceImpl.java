@@ -42,19 +42,6 @@ public class ViolationLogServiceImpl implements ViolationLogService {
                                 request.getExamId(), request.getStudentId(), request.getViolationType(),
                                 request.getMessage(), request.getSessionId());
 
-                if (request.getStudentId() == null) {
-                        throw new IllegalArgumentException("studentId is required");
-                }
-                if (request.getExamId() == null) {
-                        throw new IllegalArgumentException("examId is required");
-                }
-                if (request.getViolationType() == null) {
-                        throw new RuntimeException("violationType is required");
-                }
-                if (request.getSessionId() == null || request.getSessionId().isBlank()) {
-                        throw new RuntimeException("sessionId is required");
-                }
-
                 Exam exam = examRepository.findById(request.getExamId())
                                 .orElseThrow(() -> {
                                         log.error("Exam not found: {}", request.getExamId());
@@ -68,11 +55,6 @@ public class ViolationLogServiceImpl implements ViolationLogService {
                                         return new RuntimeException("Student not found: " + request.getStudentId());
                                 });
                 log.info("Student found: studentId={}, studentName={}", student.getUserId(), student.getFullName());
-
-                studentExamRepository.findByStudentUserIdAndExamExamId(request.getStudentId(), request.getExamId())
-                                .orElseThrow(() -> new RuntimeException(
-                                                "Student exam not started: examId=" + request.getExamId()
-                                                                + ", studentId=" + request.getStudentId()));
 
                 ViolationLog violationLog = ViolationLog.builder()
                                 .exam(exam)
@@ -91,13 +73,6 @@ public class ViolationLogServiceImpl implements ViolationLogService {
         public List<ViolationLogResponse> getViolationsByExamAndStudent(Integer examId, Integer studentId) {
                 log.info("Getting violations for examId={}, studentId={}", examId, studentId);
 
-                if (examId == null) {
-                        throw new RuntimeException("examId is required");
-                }
-                if (studentId == null) {
-                        throw new RuntimeException("studentId is required");
-                }
-
                 List<ViolationLog> violations = violationLogRepository.findByExamExamIdAndStudentUserId(examId,
                                 studentId);
 
@@ -115,10 +90,6 @@ public class ViolationLogServiceImpl implements ViolationLogService {
         @Override
         public List<ExamStudentResponse> getStudentsByExam(Integer examId) {
                 log.info("Getting students for examId={}", examId);
-
-                if (examId == null) {
-                        throw new IllegalArgumentException("examId is required");
-                }
 
                 // Get exam to find classId
                 Exam exam = examRepository.findById(examId)
@@ -170,10 +141,6 @@ public class ViolationLogServiceImpl implements ViolationLogService {
         @Override
         public List<TeacherExamResponse> getExamsByTeacher(Integer teacherId) {
                 log.info("Getting exams for teacherId={}", teacherId);
-
-                if (teacherId == null) {
-                        throw new IllegalArgumentException("teacherId is required");
-                }
 
                 List<Exam> exams = examRepository.findByTeacherUserId(teacherId);
 

@@ -46,15 +46,14 @@ import com.example.demo.examOnline.repository.ExamQuestionRepository;
 import com.example.demo.examOnline.repository.ExamRepository;
 import com.example.demo.examOnline.repository.QuestionRepository;
 import com.example.demo.examOnline.repository.StudentAnswerRepository;
-import com.example.demo.examOnline.repository.StudentClassRepository;
 import com.example.demo.examOnline.repository.StudentExamRepository;
 import com.example.demo.examOnline.repository.UserRepository;
 import com.example.demo.examOnline.service.ExamCacheService;
 import com.example.demo.examOnline.service.NotificationService;
 import com.example.demo.examOnline.service.impl.ExamServiceimpl;
-import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTestWithLazyLoadNoTrans;
+import com.example.demo.examOnline.testsupport.IntegrationDataJpaTestWithLazyLoadNoTrans;
 
-@IntegrationH2DataJpaTestWithLazyLoadNoTrans
+@IntegrationDataJpaTestWithLazyLoadNoTrans
 @Import({ ExamServiceTestHelper.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -64,8 +63,6 @@ class ExamServiceimplUpdateExamQuestionsTest {
     private ExamRepository examRepository;
     @Autowired
     private ClassRepository classRepository;
-    @Autowired
-    private StudentClassRepository studentClassRepository;
     @Autowired
     private UserRepository userRepository;
     @Autowired
@@ -96,7 +93,7 @@ class ExamServiceimplUpdateExamQuestionsTest {
         when(redisTemplate.opsForValue()).thenReturn(valueOperations);
 
         examService = new ExamServiceimpl(
-                examRepository, classRepository, studentClassRepository, userRepository, questionRepository,
+                examRepository, classRepository, userRepository, questionRepository,
                 examQuestionRepository, examCacheService, studentExamRepository,
                 studentAnswerRepository, answerRepository, notificationService, redisTemplate);
     }

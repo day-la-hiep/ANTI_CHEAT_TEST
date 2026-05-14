@@ -27,9 +27,9 @@ import com.example.demo.examOnline.service.CloudinaryService;
 import com.example.demo.examOnline.service.NotificationService;
 import com.example.demo.examOnline.service.impl.PostServiceImpl;
 import com.example.demo.examOnline.service.impl.postServiceImplTest.PostServiceTestHelper.*;
-import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTest;
+import com.example.demo.examOnline.testsupport.IntegrationDataJpaTest;
 
-@IntegrationH2DataJpaTest
+@IntegrationDataJpaTest
 @Transactional
 @Import(PostServiceTestHelper.class)
 class PostServiceImplTest {

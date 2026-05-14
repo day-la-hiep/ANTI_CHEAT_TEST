@@ -25,15 +25,16 @@ import com.example.demo.examOnline.repository.UserRepository;
 import com.example.demo.examOnline.repository.ViolationLogRepository;
 import com.example.demo.examOnline.service.impl.ViolationLogServiceImpl;
 import com.example.demo.examOnline.service.impl.violationLogServiceImlTest.ViolationLogTestHelper.ExamSeed;
-import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTest;
+import com.example.demo.examOnline.testsupport.IntegrationDataJpaTest;
 
 /**
  * Bộ Unit Test rà soát logic lấy danh sách vi phạm theo bài thi và sinh viên
  * (Get Violations By Exam And Student).
- * Dữ liệu seed trên H2 in-memory; rollback sau mỗi test.
+ * Dữ liệu thành công được seed trực tiếp vào MySQL thật qua JDBC/JPA, sau đó
+ * rollback tự động sau mỗi test.
  */
 
-@IntegrationH2DataJpaTest
+@IntegrationDataJpaTest
 @Transactional
 @Import(ViolationLogTestHelper.class)
 class ViolationLogServiceImplGetViolationsByExamAndStudentTest {
@@ -66,6 +67,7 @@ class ViolationLogServiceImplGetViolationsByExamAndStudentTest {
         }
 
         /*
+         * ID: TC_LBT_71
          * Tên Test: Có dữ liệu vi phạm
          * Mục tiêu: Kiểm tra map đầy đủ danh sách vi phạm theo examId và studentId.
          * Input: examId=1403, studentId=1410
@@ -74,7 +76,8 @@ class ViolationLogServiceImplGetViolationsByExamAndStudentTest {
          * - ViolationLog(violationId=1, examId=1403, studentId=1410, ...)
          * - ViolationLog(violationId=2, examId=1403, studentId=1410, ...)
          * Output:
-         * [ViolationLogResponse(violationId=1,...), ViolationLogResponse(violationId=2,...)]
+         * [ViolationLogResponse(violationId=1,...),
+         * ViolationLogResponse(violationId=2,...)]
          */
         @Test
         void case1_getViolations_foundData_shouldReturnMappedList() {
@@ -118,6 +121,7 @@ class ViolationLogServiceImplGetViolationsByExamAndStudentTest {
         }
 
         /*
+         * ID: TC_LBT_72
          * Tên Test: Không có dữ liệu vi phạm
          * Mục tiêu: Kiểm tra khi student và exam không có violation log nào.
          * Input: examId=1503, studentId=1510
@@ -148,6 +152,7 @@ class ViolationLogServiceImplGetViolationsByExamAndStudentTest {
         }
 
         /*
+         * ID: TC_LBT_73
          * Tên Test: examId null
          * Mục tiêu: Validate input khi examId không được truyền vào.
          * Input:
@@ -164,6 +169,7 @@ class ViolationLogServiceImplGetViolationsByExamAndStudentTest {
         }
 
         /*
+         * ID: TC_LBT_74
          * Tên Test: studentId null
          * Mục tiêu: Validate input khi studentId không được truyền vào.
          * Input:

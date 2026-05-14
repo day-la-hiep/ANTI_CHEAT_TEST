@@ -29,7 +29,6 @@ import com.example.demo.examOnline.repository.ExamQuestionRepository;
 import com.example.demo.examOnline.repository.ExamRepository;
 import com.example.demo.examOnline.repository.QuestionRepository;
 import com.example.demo.examOnline.repository.StudentAnswerRepository;
-import com.example.demo.examOnline.repository.StudentClassRepository;
 import com.example.demo.examOnline.repository.StudentExamRepository;
 import com.example.demo.examOnline.repository.UserRepository;
 import com.example.demo.examOnline.service.ExamCacheService;
@@ -37,15 +36,15 @@ import com.example.demo.examOnline.service.NotificationService;
 import com.example.demo.examOnline.service.impl.ExamServiceimpl;
 import com.example.demo.examOnline.service.impl.examServiceImplTest.ExamServiceTestHelper.ExamSeed;
 import com.example.demo.examOnline.configuration.RedisConfig;
-import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTestWithLocalRedis;
+import com.example.demo.examOnline.testsupport.IntegrationDataJpaTestWithLocalRedis;
 
 /**
  * Bộ Unit Test rà soát logic lấy nội dung đề thi (Exam Paper).
  * Kiểm tra việc xác thực ID, xử lý trường hợp không tìm thấy đề thi và tính
  * năng trộn (Shuffle) nội dung.
- * DB H2; Redis localhost nếu cần bean Redis thật.
+ * Sử dụng database thật qua JDBC và helper để seed dữ liệu.
  */
-@IntegrationH2DataJpaTestWithLocalRedis
+@IntegrationDataJpaTestWithLocalRedis
 @Import({ RedisConfig.class, ExamServiceTestHelper.class })
 @Transactional
 public class ExamServiceimplGetExamPaperTest {
@@ -58,8 +57,6 @@ public class ExamServiceimplGetExamPaperTest {
         private ExamRepository examRepository;
         @Autowired
         private ClassRepository classRepository;
-        @Autowired
-        private StudentClassRepository studentClassRepository;
         @Autowired
         private UserRepository userRepository;
         @Autowired
@@ -88,14 +85,14 @@ public class ExamServiceimplGetExamPaperTest {
         void setUp() {
                 notificationService = mock(NotificationService.class);
                 examCacheService = mock(ExamCacheService.class);
-                examService = new ExamServiceimpl(examRepository, classRepository, studentClassRepository,
-                                userRepository, questionRepository,
+                examService = new ExamServiceimpl(examRepository, classRepository, userRepository, questionRepository,
                                 examQuestionRepository, examCacheService, studentExamRepository,
                                 studentAnswerRepository,
                                 answerRepository, notificationService, redisTemplate);
         }
 
         /**
+         * ID: TC_LBT_18
          * Tên Test: examId null
          * Mục tiêu: Kiểm tra validation khi không truyền mã đề thi.
          * Input: examId = null.
@@ -109,6 +106,7 @@ public class ExamServiceimplGetExamPaperTest {
         }
 
         /**
+         * ID: TC_LBT_19
          * Tên Test: studentId null
          * Mục tiêu: Kiểm tra validation khi không truyền mã sinh viên.
          * Input: studentId = null.
@@ -122,6 +120,7 @@ public class ExamServiceimplGetExamPaperTest {
         }
 
         /**
+         * ID: TC_LBT_20
          * Tên Test: Đề có 1 câu hỏi
          * Mục tiêu: Kiểm tra lấy đề thi có số lượng câu hỏi tối thiểu (1 câu)
          * Input:
@@ -194,6 +193,7 @@ public class ExamServiceimplGetExamPaperTest {
         }
 
         /**
+         * ID: TC_LBT_21
          * Tên Test: Thứ tự gốc (Shuffle Off)
          * Mục tiêu: Kiểm tra hiển thị đúng theo cấu hình gốc khi shuffle=false
          * Input: examId=1002
@@ -249,6 +249,7 @@ public class ExamServiceimplGetExamPaperTest {
         }
 
         /**
+         * ID: TC_LBT_22
          * Tên Test: Chỉ trộn câu hỏi
          * Mục tiêu: Kiểm tra tính năng xáo trộn vị trí câu hỏi khi
          * shuffleQuestions=true
@@ -311,6 +312,7 @@ public class ExamServiceimplGetExamPaperTest {
         }
 
         /**
+         * ID: TC_LBT_23
          * Tên Test: Chỉ trộn đáp án
          * Mục tiêu: Kiểm tra giữ nguyên thứ tự câu hỏi, đáp án được trộn vị trí
          * Input: examId=1004
@@ -359,6 +361,7 @@ public class ExamServiceimplGetExamPaperTest {
         }
 
         /**
+         * ID: TC_LBT_24
          * Tên Test: Trộn toàn bộ đề (T/T)
          * Mục tiêu: Kiểm tra câu hỏi và đáp án đều được trộn vị trí
          * Input: examId=1005, Shuffle(Q=T, A=T), 3 questions
@@ -425,6 +428,7 @@ public class ExamServiceimplGetExamPaperTest {
         }
 
         /**
+         * ID: TC_LBT_25
          * Tên Test: Đề thi không tồn tại
          * Mục tiêu: Ngoại lệ khi truy cập ID bài thi không có trong hệ thống.
          * Input: examId = 9999 (không tồn tại trong DB)
@@ -437,6 +441,7 @@ public class ExamServiceimplGetExamPaperTest {
         }
 
         /**
+         * ID: TC_LBT_26
          * Tên Test: Sinh viên không thuộc lớp của đề thi
          * Mục tiêu: Chặn truy cập đề thi khi sinh viên không thuộc lớp đang sở hữu đề.
          * Input: studentId=1090, examId=1009

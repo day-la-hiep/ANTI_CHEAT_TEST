@@ -41,17 +41,16 @@ import com.example.demo.examOnline.repository.ExamQuestionRepository;
 import com.example.demo.examOnline.repository.ExamRepository;
 import com.example.demo.examOnline.repository.QuestionRepository;
 import com.example.demo.examOnline.repository.StudentAnswerRepository;
-import com.example.demo.examOnline.repository.StudentClassRepository;
 import com.example.demo.examOnline.repository.StudentExamRepository;
 import com.example.demo.examOnline.repository.UserRepository;
 import com.example.demo.examOnline.service.ExamCacheService;
 import com.example.demo.examOnline.service.NotificationService;
 import com.example.demo.examOnline.service.impl.ExamServiceimpl;
-import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTest;
+import com.example.demo.examOnline.testsupport.IntegrationDataJpaTest;
 
 import java.util.concurrent.TimeUnit;
 
-@IntegrationH2DataJpaTest
+@IntegrationDataJpaTest
 @Import({ ExamServiceTestHelper.class })
 @Transactional
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -61,8 +60,6 @@ class ExamServiceimplCreateExamTest {
     private ExamRepository examRepository;
     @Autowired
     private ClassRepository classRepository;
-    @Autowired
-    private StudentClassRepository studentClassRepository;
     @Autowired
     private UserRepository userRepository;
     @Autowired
@@ -89,7 +86,7 @@ class ExamServiceimplCreateExamTest {
         notificationService = mock(NotificationService.class);
         redisTemplate = mock(RedisTemplate.class);
         examService = new ExamServiceimpl(
-                examRepository, classRepository, studentClassRepository, userRepository, questionRepository,
+                examRepository, classRepository, userRepository, questionRepository,
                 examQuestionRepository, examCacheService, studentExamRepository,
                 studentAnswerRepository, answerRepository, notificationService, redisTemplate);
     }
@@ -395,7 +392,7 @@ class ExamServiceimplCreateExamTest {
                 .when(valueOps).set(anyString(), any(), anyLong(), any(TimeUnit.class));
 
         ExamServiceimpl serviceWithFailingCache = new ExamServiceimpl(
-                examRepository, classRepository, studentClassRepository, userRepository, questionRepository,
+                examRepository, classRepository, userRepository, questionRepository,
                 examQuestionRepository, examCacheService, studentExamRepository,
                 studentAnswerRepository, answerRepository, notificationService, failingRedisTemplate);
 
