@@ -34,9 +34,9 @@ import com.example.demo.examOnline.repository.StudentClassRepository;
 import com.example.demo.examOnline.repository.UserRepository;
 import com.example.demo.examOnline.service.NotificationService;
 import com.example.demo.examOnline.service.impl.ClassServiceImpl;
-import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTest;
+import com.example.demo.examOnline.testsupport.IntegrationDataJpaTest;
 
-@IntegrationH2DataJpaTest
+@IntegrationDataJpaTest
 @Transactional
 @Import(ClassServiceTestHelper.class)
 class ClassServiceImplTest {

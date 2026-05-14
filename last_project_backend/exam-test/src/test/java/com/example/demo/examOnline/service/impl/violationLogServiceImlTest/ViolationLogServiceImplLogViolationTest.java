@@ -24,7 +24,7 @@ import com.example.demo.examOnline.service.impl.violationLogServiceImlTest.Viola
 import com.example.demo.examOnline.service.impl.violationLogServiceImlTest.ViolationLogTestHelper.ClassSeed;
 import com.example.demo.examOnline.service.impl.violationLogServiceImlTest.ViolationLogTestHelper.ExamSeed;
 import com.example.demo.examOnline.service.impl.violationLogServiceImlTest.ViolationLogTestHelper.UserSeed;
-import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTest;
+import com.example.demo.examOnline.testsupport.IntegrationDataJpaTest;
 
 /**
  * Bộ test cho hàm logViolation của ViolationLogServiceImpl.
@@ -36,10 +36,10 @@ import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTest;
  * - violation_logs (student_id, exam_id, violation_type, session_id)
  *
  * Mỗi test mô tả rõ Input, dữ liệu DB seed, và Output kỳ vọng.
- * DB H2 in-memory; rollback sau mỗi test.
+ * Dữ liệu test chạy trên MySQL thật và rollback tự động sau mỗi test.
  */
 
-@IntegrationH2DataJpaTest
+@IntegrationDataJpaTest
 @Transactional
 @SuppressWarnings("null")
 @Import(ViolationLogTestHelper.class)

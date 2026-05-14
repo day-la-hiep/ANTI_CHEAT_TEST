@@ -25,9 +25,9 @@ import com.example.demo.examOnline.repository.PostRepository;
 import com.example.demo.examOnline.repository.StudentClassRepository;
 import com.example.demo.examOnline.repository.UserRepository;
 import com.example.demo.examOnline.service.impl.NotificationServiceImpl;
-import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTestWithLazyLoadNoTrans;
+import com.example.demo.examOnline.testsupport.IntegrationDataJpaTestWithLazyLoadNoTrans;
 
-@IntegrationH2DataJpaTestWithLazyLoadNoTrans
+@IntegrationDataJpaTestWithLazyLoadNoTrans
 @Import({ NotificationServiceImpl.class, NotificationServiceTestHelper.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)

@@ -33,7 +33,7 @@ import com.example.demo.examOnline.service.ExamCacheService;
 import com.example.demo.examOnline.service.NotificationService;
 import com.example.demo.examOnline.service.impl.ExamServiceimpl;
 import com.example.demo.examOnline.configuration.RedisConfig;
-import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTestWithLocalRedis;
+import com.example.demo.examOnline.testsupport.IntegrationDataJpaTestWithLocalRedis;
 
 /**
  * Bộ Unit Test rà soát logic ép nộp bài (Force Submit) khi sinh viên vi phạm
@@ -41,7 +41,7 @@ import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTestWithLocal
  * Đảm bảo điểm số được đưa về 0 và tất cả đáp án được đánh dấu là sai.
  * DB H2 in-memory; Redis localhost (cần Redis chạy nếu test dùng template thật).
  */
-@IntegrationH2DataJpaTestWithLocalRedis
+@IntegrationDataJpaTestWithLocalRedis
 @Import({ RedisConfig.class, ExamServiceTestHelper.class })
 @Transactional
 public class ExamServiceimplForceSubmitTest {
@@ -80,7 +80,7 @@ public class ExamServiceimplForceSubmitTest {
     void setUp() {
         notificationService = mock(NotificationService.class);
         examCacheService = mock(ExamCacheService.class);
-        examService = new ExamServiceimpl(examRepository, classRepository, studentClassRepository, userRepository, questionRepository,
+        examService = new ExamServiceimpl(examRepository, classRepository, userRepository, questionRepository,
                 examQuestionRepository, examCacheService, studentExamRepository, studentAnswerRepository,
                 answerRepository, notificationService, redisTemplate);
     }

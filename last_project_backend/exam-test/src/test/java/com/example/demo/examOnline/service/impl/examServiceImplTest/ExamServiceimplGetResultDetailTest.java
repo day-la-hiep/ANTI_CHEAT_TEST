@@ -25,7 +25,6 @@ import com.example.demo.examOnline.repository.ExamQuestionRepository;
 import com.example.demo.examOnline.repository.ExamRepository;
 import com.example.demo.examOnline.repository.QuestionRepository;
 import com.example.demo.examOnline.repository.StudentAnswerRepository;
-import com.example.demo.examOnline.repository.StudentClassRepository;
 import com.example.demo.examOnline.repository.StudentExamRepository;
 import com.example.demo.examOnline.repository.UserRepository;
 import com.example.demo.examOnline.service.ExamCacheService;
@@ -33,13 +32,14 @@ import com.example.demo.examOnline.service.NotificationService;
 import com.example.demo.examOnline.service.impl.ExamServiceimpl;
 import com.example.demo.examOnline.service.impl.examServiceImplTest.ExamServiceTestHelper.ExamSeed;
 import com.example.demo.examOnline.configuration.RedisConfig;
-import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTestWithLocalRedis;
+import com.example.demo.examOnline.testsupport.IntegrationDataJpaTestWithLocalRedis;
 
 /**
  * Bộ Unit Test rà soát logic lấy chi tiết kết quả bài thi (Get Result Detail).
- * Dữ liệu seed trên H2; rollback sau mỗi test.
+ * Dữ liệu thành công được seed trực tiếp vào MySQL thật qua JDBC/JPA, sau đó
+ * rollback tự động sau mỗi test.
  */
-@IntegrationH2DataJpaTestWithLocalRedis
+@IntegrationDataJpaTestWithLocalRedis
 @Import({ RedisConfig.class, ExamServiceTestHelper.class })
 @Transactional
 public class ExamServiceimplGetResultDetailTest {
@@ -48,8 +48,6 @@ public class ExamServiceimplGetResultDetailTest {
         private ExamRepository examRepository;
         @Autowired
         private ClassRepository classRepository;
-        @Autowired
-        private StudentClassRepository studentClassRepository;
         @Autowired
         private UserRepository userRepository;
         @Autowired
@@ -75,8 +73,7 @@ public class ExamServiceimplGetResultDetailTest {
         void setUp() {
                 notificationService = mock(NotificationService.class);
                 examCacheService = mock(ExamCacheService.class);
-                examService = new ExamServiceimpl(examRepository, classRepository, studentClassRepository,
-                                userRepository, questionRepository,
+                examService = new ExamServiceimpl(examRepository, classRepository, userRepository, questionRepository,
                                 examQuestionRepository, examCacheService, studentExamRepository,
                                 studentAnswerRepository,
                                 answerRepository, notificationService, redisTemplate);

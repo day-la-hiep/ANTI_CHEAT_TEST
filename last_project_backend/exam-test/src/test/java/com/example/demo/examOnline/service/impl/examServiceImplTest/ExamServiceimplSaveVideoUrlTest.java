@@ -22,22 +22,21 @@ import com.example.demo.examOnline.repository.ExamQuestionRepository;
 import com.example.demo.examOnline.repository.ExamRepository;
 import com.example.demo.examOnline.repository.QuestionRepository;
 import com.example.demo.examOnline.repository.StudentAnswerRepository;
-import com.example.demo.examOnline.repository.StudentClassRepository;
 import com.example.demo.examOnline.repository.StudentExamRepository;
 import com.example.demo.examOnline.repository.UserRepository;
 import com.example.demo.examOnline.service.ExamCacheService;
 import com.example.demo.examOnline.service.NotificationService;
 import com.example.demo.examOnline.service.impl.ExamServiceimpl;
 import com.example.demo.examOnline.configuration.RedisConfig;
-import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTestWithLocalRedis;
+import com.example.demo.examOnline.testsupport.IntegrationDataJpaTestWithLocalRedis;
 
 import java.util.List;
 
 /**
  * Bộ Unit Test rà soát tính toàn vẹn dữ liệu khi lưu URL Video giám sát.
- * DB H2; seed qua JDBC/helper.
+ * Sử dụng database thật qua JDBC và helper để seed dữ liệu.
  */
-@IntegrationH2DataJpaTestWithLocalRedis
+@IntegrationDataJpaTestWithLocalRedis
 @Import({RedisConfig.class, ExamServiceTestHelper.class})
 @Transactional
 public class ExamServiceimplSaveVideoUrlTest {
@@ -46,8 +45,6 @@ public class ExamServiceimplSaveVideoUrlTest {
         private ExamRepository examRepository;
         @Autowired
         private ClassRepository classRepository;
-        @Autowired
-        private StudentClassRepository studentClassRepository;
         @Autowired
         private UserRepository userRepository;
         @Autowired
@@ -77,8 +74,7 @@ public class ExamServiceimplSaveVideoUrlTest {
         void setUp() {
                 notificationService = mock(NotificationService.class);
                 examCacheService = mock(ExamCacheService.class);
-                examService = new ExamServiceimpl(examRepository, classRepository, studentClassRepository,
-                                userRepository, questionRepository,
+                examService = new ExamServiceimpl(examRepository, classRepository, userRepository, questionRepository,
                                 examQuestionRepository, examCacheService, studentExamRepository,
                                 studentAnswerRepository,
                                 answerRepository, notificationService, redisTemplate);

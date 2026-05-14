@@ -47,9 +47,9 @@ import com.example.demo.examOnline.repository.UserRepository;
 import com.example.demo.examOnline.service.ExamCacheService;
 import com.example.demo.examOnline.service.NotificationService;
 import com.example.demo.examOnline.service.impl.ExamServiceimpl;
-import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTestWithLazyLoadNoTrans;
+import com.example.demo.examOnline.testsupport.IntegrationDataJpaTestWithLazyLoadNoTrans;
 
-@IntegrationH2DataJpaTestWithLazyLoadNoTrans
+@IntegrationDataJpaTestWithLazyLoadNoTrans
 @Import({ ExamServiceTestHelper.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -87,7 +87,7 @@ class ExamServiceimplCreateRandomExamTest {
         notificationService = mock(NotificationService.class);
         redisTemplate = mock(RedisTemplate.class);
         examService = new ExamServiceimpl(
-                examRepository, classRepository, studentClassRepository, userRepository, questionRepository,
+                examRepository, classRepository, userRepository, questionRepository,
                 examQuestionRepository, examCacheService, studentExamRepository,
                 studentAnswerRepository, answerRepository, notificationService, redisTemplate);
     }
@@ -247,7 +247,7 @@ class ExamServiceimplCreateRandomExamTest {
                 .when(valueOps).set(anyString(), any(), anyLong(), any(TimeUnit.class));
 
         ExamServiceimpl serviceWithFailingCache = new ExamServiceimpl(
-                examRepository, classRepository, studentClassRepository, userRepository, questionRepository,
+                examRepository, classRepository, userRepository, questionRepository,
                 examQuestionRepository, examCacheService, studentExamRepository,
                 studentAnswerRepository, answerRepository, notificationService, failingRedisTemplate);
 

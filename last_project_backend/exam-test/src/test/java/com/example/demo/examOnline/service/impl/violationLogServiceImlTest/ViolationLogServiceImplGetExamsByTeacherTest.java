@@ -30,7 +30,7 @@ import com.example.demo.examOnline.service.impl.violationLogServiceImlTest.Viola
 import com.example.demo.examOnline.service.impl.violationLogServiceImlTest.ViolationLogTestHelper.StudentExamSeed;
 import com.example.demo.examOnline.service.impl.violationLogServiceImlTest.ViolationLogTestHelper.UserSeed;
 import com.example.demo.examOnline.service.impl.violationLogServiceImlTest.ViolationLogTestHelper.ViolationLogSeed;
-import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTest;
+import com.example.demo.examOnline.testsupport.IntegrationDataJpaTest;
 
 /**
  * Bộ test cho hàm getExamsByTeacher trong ViolationLogServiceImpl.
@@ -40,9 +40,9 @@ import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTest;
  * - Xác nhận số lượng student tham gia là distinct theo studentId.
  * - Xác nhận số lượng vi phạm được tổng hợp theo examId.
  *
- * DB H2 in-memory; rollback sau mỗi test.
+ * Dữ liệu test dùng MySQL thật qua DataJpaTest và rollback sau mỗi test.
  */
-@IntegrationH2DataJpaTest
+@IntegrationDataJpaTest
 @Transactional
 @SuppressWarnings("null")
 @Import(ViolationLogTestHelper.class)

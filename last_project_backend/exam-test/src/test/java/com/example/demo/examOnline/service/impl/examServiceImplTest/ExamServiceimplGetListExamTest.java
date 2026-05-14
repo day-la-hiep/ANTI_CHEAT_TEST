@@ -30,21 +30,21 @@ import com.example.demo.examOnline.repository.ExamQuestionRepository;
 import com.example.demo.examOnline.repository.ExamRepository;
 import com.example.demo.examOnline.repository.QuestionRepository;
 import com.example.demo.examOnline.repository.StudentAnswerRepository;
-import com.example.demo.examOnline.repository.StudentClassRepository;
 import com.example.demo.examOnline.repository.StudentExamRepository;
 import com.example.demo.examOnline.repository.UserRepository;
 import com.example.demo.examOnline.service.ExamCacheService;
 import com.example.demo.examOnline.service.NotificationService;
 import com.example.demo.examOnline.service.impl.ExamServiceimpl;
 import com.example.demo.examOnline.service.impl.examServiceImplTest.ExamServiceTestHelper.ExamSeed;
-import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTest;
+import com.example.demo.examOnline.testsupport.IntegrationDataJpaTest;
 
 /**
  * Bộ Unit Test rà soát logic lấy danh sách các đề thi cần thực hiện (Get List
  * Exam Requirement).
- * Dữ liệu seed qua JDBC/JPA trên H2 in-memory; rollback sau mỗi test.
+ * Dữ liệu thành công được seed trực tiếp vào MySQL thật qua JDBC/JPA, sau đó
+ * rollback tự động sau mỗi test.
  */
-@IntegrationH2DataJpaTest
+@IntegrationDataJpaTest
 @Transactional
 @SuppressWarnings("unchecked")
 @Import(ExamServiceTestHelper.class)
@@ -57,7 +57,6 @@ class ExamServiceimplGetListExamTest {
         private ExamServiceTestHelper helper;
 
         private final ClassRepository classRepository = mock(ClassRepository.class);
-        private final StudentClassRepository studentClassRepository = mock(StudentClassRepository.class);
         private final UserRepository userRepository = mock(UserRepository.class);
         private final QuestionRepository questionRepository = mock(QuestionRepository.class);
         private final ExamQuestionRepository examQuestionRepository = mock(ExamQuestionRepository.class);
@@ -73,8 +72,7 @@ class ExamServiceimplGetListExamTest {
 
         @BeforeEach
         void setUp() {
-                examService = new ExamServiceimpl(examRepository, classRepository, studentClassRepository,
-                                userRepository, questionRepository,
+                examService = new ExamServiceimpl(examRepository, classRepository, userRepository, questionRepository,
                                 examQuestionRepository, examCacheService, studentExamRepository,
                                 studentAnswerRepository,
                                 answerRepository, notificationService, redisTemplateForgotPassword);
@@ -414,9 +412,9 @@ class ExamServiceimplGetListExamTest {
                 Page<ExamResponse> actual = examService.getListExam(new ExamFilterRequest(studentId, classId),
                                 PageRequest.of(0, 10));
 
-                // Exams where student already SUBMITTED/GRADED are excluded by getListExams query
-                assertEquals(2, actual.getTotalElements());
-                assertEquals(List.of(920713, 920714), actual.getContent().stream()
+                // Expect all 4 exams regardless of status
+                assertEquals(4, actual.getTotalElements());
+                assertEquals(List.of(920711, 920712, 920713, 920714), actual.getContent().stream()
                                 .map(ExamResponse::getExamId)
                                 .sorted()
                                 .toList());

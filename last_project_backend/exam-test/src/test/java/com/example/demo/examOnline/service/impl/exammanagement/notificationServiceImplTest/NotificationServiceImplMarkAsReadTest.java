@@ -20,9 +20,9 @@ import org.springframework.transaction.annotation.Transactional;
 import com.example.demo.examOnline.domain.Notification;
 import com.example.demo.examOnline.repository.NotificationRepository;
 import com.example.demo.examOnline.service.impl.NotificationServiceImpl;
-import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTestWithLazyLoadNoTrans;
+import com.example.demo.examOnline.testsupport.IntegrationDataJpaTestWithLazyLoadNoTrans;
 
-@IntegrationH2DataJpaTestWithLazyLoadNoTrans
+@IntegrationDataJpaTestWithLazyLoadNoTrans
 @Import({ NotificationServiceImpl.class, NotificationServiceTestHelper.class })
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)

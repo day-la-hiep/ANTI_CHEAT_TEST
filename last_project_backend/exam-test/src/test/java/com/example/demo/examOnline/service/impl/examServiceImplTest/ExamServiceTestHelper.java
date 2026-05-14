@@ -114,7 +114,7 @@ public final class ExamServiceTestHelper {
                 Objects.requireNonNull(seed, "seed is required");
 
                 jdbcTemplate.update(
-                                "MERGE INTO users (user_id, email, password_hash, full_name, phone_number, avatar_url, user_code, role_name, is_active, created_at, updated_at) KEY (user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                                "INSERT INTO users (user_id, email, password_hash, full_name, phone_number, avatar_url, user_code, role_name, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE email = VALUES(email), password_hash = VALUES(password_hash), full_name = VALUES(full_name), phone_number = VALUES(phone_number), avatar_url = VALUES(avatar_url), user_code = VALUES(user_code), role_name = VALUES(role_name), is_active = VALUES(is_active), created_at = VALUES(created_at), updated_at = VALUES(updated_at)",
                                 seed.userId(), seed.email(), seed.passwordHash(), seed.fullName(), seed.phoneNumber(),
                                 seed.avatarUrl(),
                                 seed.userCode(), seed.roleName(), seed.isActive() ? 1 : 0, seed.createdAt(),
@@ -126,7 +126,7 @@ public final class ExamServiceTestHelper {
                 Objects.requireNonNull(seed, "seed is required");
 
                 jdbcTemplate.update(
-                                "MERGE INTO classes (class_id, class_name, class_code, description, teacher_id, is_active, created_at, updated_at) KEY (class_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                                "INSERT INTO classes (class_id, class_name, class_code, description, teacher_id, is_active, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE class_name = VALUES(class_name), class_code = VALUES(class_code), description = VALUES(description), teacher_id = VALUES(teacher_id), is_active = VALUES(is_active), created_at = VALUES(created_at), updated_at = VALUES(updated_at)",
                                 seed.classId(), seed.className(), seed.classCode(), seed.description(),
                                 seed.teacherId(),
                                 seed.isActive() ? 1 : 0, seed.createdAt(), seed.updatedAt());
@@ -137,7 +137,7 @@ public final class ExamServiceTestHelper {
                 Objects.requireNonNull(seed, "seed is required");
 
                 jdbcTemplate.update(
-                                "MERGE INTO exams (exam_id, exam_name, subject_name, duration_minutes, total_score, start_time, end_time, shuffle_questions, shuffle_answers, max_attempts, status, created_at, updated_at, class_id, teacher_id) KEY (exam_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                                "INSERT INTO exams (exam_id, exam_name, subject_name, duration_minutes, total_score, start_time, end_time, shuffle_questions, shuffle_answers, max_attempts, status, created_at, updated_at, class_id, teacher_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE exam_name = VALUES(exam_name), subject_name = VALUES(subject_name), duration_minutes = VALUES(duration_minutes), total_score = VALUES(total_score), start_time = VALUES(start_time), end_time = VALUES(end_time), shuffle_questions = VALUES(shuffle_questions), shuffle_answers = VALUES(shuffle_answers), max_attempts = VALUES(max_attempts), status = VALUES(status), created_at = VALUES(created_at), updated_at = VALUES(updated_at), class_id = VALUES(class_id), teacher_id = VALUES(teacher_id)",
                                 seed.examId(), seed.examName(), seed.subjectName(), seed.durationMinutes(),
                                 seed.totalScore(),
                                 seed.startTime(), seed.endTime(), seed.shuffleQuestions() ? 1 : 0,
@@ -151,7 +151,7 @@ public final class ExamServiceTestHelper {
                 Objects.requireNonNull(seed, "seed is required");
 
                 jdbcTemplate.update(
-                                "MERGE INTO questions_bank (question_id, question_text, question_type, difficulty_level, subject_name, teacher_id, audio_url, image_url, video_url, created_at, updated_at) KEY (question_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                                "INSERT INTO questions_bank (question_id, question_text, question_type, difficulty_level, subject_name, teacher_id, audio_url, image_url, video_url, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE question_text = VALUES(question_text), question_type = VALUES(question_type), difficulty_level = VALUES(difficulty_level), subject_name = VALUES(subject_name), teacher_id = VALUES(teacher_id), audio_url = VALUES(audio_url), image_url = VALUES(image_url), video_url = VALUES(video_url), created_at = VALUES(created_at), updated_at = VALUES(updated_at)",
                                 seed.questionId(), seed.questionText(), seed.questionType().name(),
                                 seed.difficultyLevel().name(),
                                 seed.subjectName(), seed.teacherId(), seed.audioUrl(), seed.imageUrl(), seed.videoUrl(),
@@ -166,7 +166,7 @@ public final class ExamServiceTestHelper {
                 for (AnswerSeed answer : answers) {
                         Objects.requireNonNull(answer, "answer is required");
                         jdbcTemplate.update(
-                                        "MERGE INTO answers (answer_id, answer_text, is_correct, question_id) KEY (answer_id) VALUES (?, ?, ?, ?)",
+                                        "INSERT INTO answers (answer_id, answer_text, is_correct, question_id) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE answer_text = VALUES(answer_text), is_correct = VALUES(is_correct), question_id = VALUES(question_id)",
                                         answer.answerId(), answer.answerText(), answer.isCorrect() ? 1 : 0, questionId);
                 }
         }
@@ -175,7 +175,7 @@ public final class ExamServiceTestHelper {
                 Objects.requireNonNull(jdbcTemplate, "jdbcTemplate is required");
 
                 jdbcTemplate.update(
-                                "MERGE INTO exam_questions (exam_id, question_id) KEY (exam_id, question_id) VALUES (?, ?)",
+                                "INSERT INTO exam_questions (exam_id, question_id) VALUES (?, ?) ON DUPLICATE KEY UPDATE exam_id = VALUES(exam_id), question_id = VALUES(question_id)",
                                 examId, questionId);
         }
 
@@ -184,7 +184,7 @@ public final class ExamServiceTestHelper {
                 Objects.requireNonNull(joinedAt, "joinedAt is required");
 
                 jdbcTemplate.update(
-                                "MERGE INTO student_classes (student_id, class_id, joined_at) KEY (student_id, class_id) VALUES (?, ?, ?)",
+                                "INSERT INTO student_classes (student_id, class_id, joined_at) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE joined_at = VALUES(joined_at)",
                                 studentId, classId, joinedAt);
         }
 
@@ -193,7 +193,7 @@ public final class ExamServiceTestHelper {
                 Objects.requireNonNull(seed, "seed is required");
 
                 jdbcTemplate.update(
-                                "MERGE INTO student_exams (student_id, exam_id, video_url, start_time, submit_time) KEY (student_id, exam_id) VALUES (?, ?, ?, ?, ?)",
+                                "INSERT INTO student_exams (student_id, exam_id, video_url, start_time, submit_time) VALUES (?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE video_url = VALUES(video_url), start_time = VALUES(start_time), submit_time = VALUES(submit_time)",
                                 seed.studentId(), seed.examId(), seed.videoUrl(), seed.startedTime(),
                                 seed.submittedTime());
         }

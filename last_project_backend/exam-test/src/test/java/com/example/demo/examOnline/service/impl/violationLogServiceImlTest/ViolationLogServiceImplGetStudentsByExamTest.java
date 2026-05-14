@@ -26,14 +26,15 @@ import com.example.demo.examOnline.service.impl.ViolationLogServiceImpl;
 import com.example.demo.examOnline.service.impl.violationLogServiceImlTest.ViolationLogTestHelper.ClassSeed;
 import com.example.demo.examOnline.service.impl.violationLogServiceImlTest.ViolationLogTestHelper.ExamSeed;
 import com.example.demo.examOnline.service.impl.violationLogServiceImlTest.ViolationLogTestHelper.UserSeed;
-import com.example.demo.examOnline.testsupport.IntegrationH2DataJpaTest;
+import com.example.demo.examOnline.testsupport.IntegrationDataJpaTest;
 
 /**
  * Bộ Unit Test rà soát logic lấy danh sách sinh viên theo bài thi (Get Students By Exam).
- * Dữ liệu seed trên H2 in-memory; rollback sau mỗi test.
+ * Dữ liệu thành công được seed trực tiếp vào MySQL thật qua JDBC/JPA, sau đó
+ * rollback tự động sau mỗi test.
  */
 
-@IntegrationH2DataJpaTest
+@IntegrationDataJpaTest
 @Transactional
 @Import(ViolationLogTestHelper.class)
 @SuppressWarnings("null")
